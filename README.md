@@ -1,12 +1,12 @@
 # PlayAgents
 
-Train a game agent on your laptop and test it against every starting position in a tiny arcade game. Early experimental Python framework for batched game simulation and reinforcement learning.
+Train and compare game agents on a laptop. PlayAgents is an experimental CPU reinforcement learning framework with two batched games, PPO, A2C and replay scripts.
 
-Inspired by Unity ML-Agents. PlayAgents is an independent project. The first prototype runs standalone. Unity projects will need a future adapter.
+![Three policies following the same bouncing beacon](examples/pursuit.gif)
 
-![Random and trained policies on six identical starts](examples/catch.gif)
+In **Pursuit**, each agent tries to stay inside the moving ring. The counters show ticks in range. Each panel uses the same starting positions and target trajectory. Rebuild this demo with `uv run examples/pursuit_replay.py`.
 
-Recreate the replay with `uv run examples/replay.py` from the repository root.
+Inspired by Unity ML-Agents. This independent project runs standalone. Unity integration is planned.
 
 ## First run
 
@@ -15,10 +15,31 @@ Install [uv](https://docs.astral.sh/uv/), then run
 ```sh
 git clone https://github.com/tavlei/playagents.git
 cd playagents
-uv run --locked playagents train --save catch.pt
-uv run --locked playagents eval catch.pt
-uv run --locked playagents bench
+uv run --locked playagents compare
+uv run --locked playagents train --game pursuit --algo a2c --save pursuit.pt
+uv run --locked playagents eval --game pursuit pursuit.pt
+uv run --locked playagents bench --game pursuit
 ```
+
+### Comparing training recipes
+
+`compare` trains each recipe with 128 parallel games for 40 blocks of 32 ticks each. Use `--seeds 0 1 2`, `--envs` and `--updates` to vary the experiment. Each trial uses 163,840 transitions by default. Agents move up to 0.08 per axis each tick. Reward is one point inside the 0.105 radius, minus distance on every tick. The beacon travels 0.035 units per tick in training and 0.055 in evaluation.
+
+| Policy | Mean time in range | Simulation share of loop |
+| --- | ---: | ---: |
+| Uniform random | 2.68% | — |
+| PPO | 86.95% | 2.7% |
+| A2C | 86.23% | 4.3% |
+
+[Raw sample on Apple M5](benchmarks/pursuit-m5.json). Each learned policy is evaluated greedily on the same 512 episodes. Scores average three training seeds. Random uses one seeded stream. PPO shares a trunk and runs four epochs per 32 ticks. A2C uses independent networks and one full-batch update every four ticks. Equal samples imply different compute budgets. Three seeds on one game cannot establish an algorithm ranking.
+
+The JSON separates environment steps, policy sampling, rollout bookkeeping including advantage estimation, and optimization. Loop shares exclude initialization. Total training seconds include setup and may include one-time PyTorch costs. At these batch sizes even removing simulation time entirely would save under 5% of the loop. Profile more demanding games before adding a native engine.
+
+### Catch
+
+![Random and trained policies on six identical starts](examples/catch.gif)
+
+Run `uv run playagents train --save catch.pt` for the default Catch PPO recipe. Rebuild the replay with `uv run examples/replay.py`.
 
 Catch drops a spark into one of nine columns. The paddle has eight moves to get there. A catch earns +1, a miss costs 1. Each episode starts with independent, uniformly distributed paddle and spark positions. Evaluation uses the greedy policy on all 81 pairs. A policy moving uniformly at random catches 1 in 9 on average because the spark is independent of its final position.
 
@@ -38,9 +59,9 @@ obs, rewards, done = game.step(agent.act(obs))
 
 Replace Catch with any implementation of [Game](src/playagents/game.py). Set size, features and actions. Return fresh float32 observations shaped (size, features) from reset. Accept one discrete action per lane. Return fresh arrays for next observations, float32 rewards and boolean terminal flags from step. Reset terminal lanes immediately. PPO retains references during collection. Time-limit truncation requires separate bootstrapping and is currently unsupported.
 
-The CLI targets Catch. Checkpoints contain policy weights for inference only. CPU training uses one Torch thread. No game engine or GPU required.
+The CLI defaults to Catch for train, eval and bench. Pass the same game to train and eval. Checkpoints contain policy weights for inference only. CPU training uses one Torch thread. No game engine or GPU required.
 
-## Reference measurements
+## Catch reference measurements
 
 On Apple M5, Python 3.12.11, NumPy 2.5.5 and Torch 2.16.0, the default Catch trainer produced the following results. Repeat with `uv run playagents train --seed 0` and change the seed. Timing includes model and optimizer initialization, collection and optimization. Imports, evaluation and checkpoint writing are excluded.
 
@@ -54,8 +75,8 @@ The default simulation benchmark measured 202.5 million individual lane transiti
 
 ## Roadmap
 
-1. Add a game with moving targets and held-out scenarios. Compare PPO and a second algorithm at equal sample budgets across multiple seeds.
-2. Connect one Unity ML-Agents scene. Verify observations, action masks, episode boundaries and inference round trips before claiming compatibility.
+1. Add a sample Unity project and a documented integration test for discrete policies.
+2. Verify observations, action masks, episode boundaries and inference round trips before claiming compatibility.
 3. Profile simulation, transport and optimization separately. Use identical scenes and report time to a target score before choosing a native backend.
 
 ## Contributing

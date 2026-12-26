@@ -1,0 +1,162 @@
+{
+  "command": "compare",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "updates": 40,
+  "envs": 128,
+  "game": "pursuit",
+  "random_rate": 0.02679443359375,
+  "runs": [
+    {
+      "seed": 0,
+      "algo": "ppo",
+      "transitions": 163840,
+      "rollout_steps": 32,
+      "seconds": 1.2357,
+      "train_steps_per_sec": 132589,
+      "torch": "2.16.0",
+      "phase_seconds": {
+        "simulation": 0.022222295170649886,
+        "policy": 0.14317485876381397,
+        "rollout": 0.014792509842664003,
+        "optimization": 0.6455440046265721
+      },
+      "loop_pct": {
+        "simulation": 2.69,
+        "policy": 17.34,
+        "rollout": 1.79,
+        "optimization": 78.18
+      },
+      "tracking_rate": 0.87127685546875,
+      "episodes": 512,
+      "eval_speed": 0.055
+    },
+    {
+      "seed": 0,
+      "algo": "a2c",
+      "transitions": 163840,
+      "rollout_steps": 4,
+      "seconds": 0.528,
+      "train_steps_per_sec": 310332,
+      "torch": "2.16.0",
+      "phase_seconds": {
+        "simulation": 0.02302931761369109,
+        "policy": 0.21105715190060437,
+        "rollout": 0.053201774368062615,
+        "optimization": 0.23986691795289516
+      },
+      "loop_pct": {
+        "simulation": 4.37,
+        "policy": 40.04,
+        "rollout": 10.09,
+        "optimization": 45.5
+      },
+      "tracking_rate": 0.86737060546875,
+      "episodes": 512,
+      "eval_speed": 0.055
+    },
+    {
+      "seed": 1,
+      "algo": "ppo",
+      "transitions": 163840,
+      "rollout_steps": 32,
+      "seconds": 0.8113,
+      "train_steps_per_sec": 201940,
+      "torch": "2.16.0",
+      "phase_seconds": {
+        "simulation": 0.022054668748751283,
+        "policy": 0.14080937043763697,
+        "rollout": 0.014724545646458864,
+        "optimization": 0.6332761659286916
+      },
+      "loop_pct": {
+        "simulation": 2.72,
+        "policy": 17.37,
+        "rollout": 1.82,
+        "optimization": 78.1
+      },
+      "tracking_rate": 0.86993408203125,
+      "episodes": 512,
+      "eval_speed": 0.055
+    },
+    {
+      "seed": 1,
+      "algo": "a2c",
+      "transitions": 163840,
+      "rollout_steps": 4,
+      "seconds": 0.521,
+      "train_steps_per_sec": 314459,
+      "torch": "2.16.0",
+      "phase_seconds": {
+        "simulation": 0.022423907183110714,
+        "policy": 0.2093275967054069,
+        "rollout": 0.05240928893908858,
+        "optimization": 0.2363852011039853
+      },
+      "loop_pct": {
+        "simulation": 4.31,
+        "policy": 40.21,
+        "rollout": 10.07,
+        "optimization": 45.41
+      },
+      "tracking_rate": 0.85626220703125,
+      "episodes": 512,
+      "eval_speed": 0.055
+    },
+    {
+      "seed": 2,
+      "algo": "ppo",
+      "transitions": 163840,
+      "rollout_steps": 32,
+      "seconds": 0.8118,
+      "train_steps_per_sec": 201819,
+      "torch": "2.16.0",
+      "phase_seconds": {
+        "simulation": 0.022277272073552012,
+        "policy": 0.14112647040747106,
+        "rollout": 0.014725964050740004,
+        "optimization": 0.633243749383837
+      },
+      "loop_pct": {
+        "simulation": 2.75,
+        "policy": 17.39,
+        "rollout": 1.81,
+        "optimization": 78.05
+      },
+      "tracking_rate": 0.86737060546875,
+      "episodes": 512,
+      "eval_speed": 0.055
+    },
+    {
+      "seed": 2,
+      "algo": "a2c",
+      "transitions": 163840,
+      "rollout_steps": 4,
+      "seconds": 0.5225,
+      "train_steps_per_sec": 313549,
+      "torch": "2.16.0",
+      "phase_seconds": {
+        "simulation": 0.022499994141981006,
+        "policy": 0.20928974961861968,
+        "rollout": 0.052556384121999145,
+        "optimization": 0.23766320548020303
+      },
+      "loop_pct": {
+        "simulation": 4.31,
+        "policy": 40.09,
+        "rollout": 10.07,
+        "optimization": 45.53
+      },
+      "tracking_rate": 0.8634033203125,
+      "episodes": 512,
+      "eval_speed": 0.055
+    }
+  ],
+  "mean_tracking_rate": {
+    "ppo": 0.8695271809895834,
+    "a2c": 0.8623453776041666
+  }
+}
