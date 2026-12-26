@@ -2,9 +2,9 @@ import numpy as np
 import pytest
 import torch
 
-from tavlei_rl.cli import score
-from tavlei_rl.game import Catch
-from tavlei_rl.ppo import Policy, gae, train
+from playagents.cli import score
+from playagents.game import Catch
+from playagents.ppo import Policy, gae, train
 
 
 def test_optimal():

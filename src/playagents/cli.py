@@ -54,7 +54,7 @@ def positive(value):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="tavlei")
+    parser = argparse.ArgumentParser(prog="playagents")
     cmds = parser.add_subparsers(dest="command", required=True)
     bench = cmds.add_parser("bench")
     bench.add_argument("--steps", type=positive, default=2000)
