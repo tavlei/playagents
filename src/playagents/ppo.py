@@ -1,4 +1,6 @@
-"""CPU PPO with a shared actor/critic trunk for discrete actions."""
+"""CPU PPO and A2C for discrete actions."""
+
+from time import perf_counter
 
 import torch
 from torch import nn
@@ -27,6 +29,24 @@ class Policy(nn.Module):
         return self(torch.as_tensor(obs))[0].argmax(-1).numpy()
 
 
+class SplitPolicy(Policy):
+    """A2C keeps critic gradients out of the actor trunk."""
+
+    def __init__(self, features, actions):
+        super().__init__(features, actions)
+        self.net[-1] = nn.Linear(64, actions)
+        self.value = nn.Sequential(
+            nn.Linear(features, 64),
+            nn.Tanh(),
+            nn.Linear(64, 64),
+            nn.Tanh(),
+            nn.Linear(64, 1),
+        )
+
+    def forward(self, x):
+        return self.net(x), self.value(x).squeeze(-1)
+
+
 def gae(rewards, done, values, last, gamma=0.99, lam=0.95):
     """Bootstrap ongoing lanes and stop traces at true terminal states."""
     advantages = torch.empty_like(rewards)
@@ -40,28 +60,53 @@ def gae(rewards, done, values, last, gamma=0.99, lam=0.95):
     return advantages
 
 
-def train(game: Game, updates=40, seed=0, steps=32, epochs=4, batch=512, lr=0.003):
+def train(
+    game: Game,
+    updates=40,
+    seed=0,
+    steps=32,
+    epochs=4,
+    batch=512,
+    lr=0.003,
+    *,
+    algo="ppo",
+    timings=None,
+):
+    """A2C uses a single full-rollout gradient step. epochs and batch apply to PPO."""
+    if algo not in ("ppo", "a2c"):
+        raise ValueError("expected ppo or a2c")
+    phases = {"simulation": 0.0, "policy": 0.0, "rollout": 0.0, "optimization": 0.0}
     if min(updates, steps, epochs, batch) < 1 or lr <= 0:
         raise ValueError("training parameters must be positive")
     torch.manual_seed(seed)
-    model = Policy(game.features, game.actions)
+    model = (Policy if algo == "ppo" else SplitPolicy)(game.features, game.actions)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     obs = game.reset()
     count = steps * game.size
+    if algo == "a2c":
+        epochs, batch = 1, count
     for _ in range(updates):
+        started = perf_counter()
+        sim = policy_time = 0.0
         samples = []
         with torch.no_grad():
             for _ in range(steps):
+                begin = perf_counter()
                 x = torch.from_numpy(obs)
                 logits, v = model(x)
                 dist = Categorical(logits=logits)
                 a = dist.sample()
-                obs, r, d = game.step(a.numpy())
+                logp = dist.log_prob(a)
+                actions_np = a.numpy()
+                before_step = perf_counter()
+                policy_time += before_step - begin
+                obs, r, d = game.step(actions_np)
+                sim += perf_counter() - before_step
                 samples.append(
                     (
                         x,
                         a,
-                        dist.log_prob(a),
+                        logp,
                         v,
                         torch.from_numpy(r),
                         torch.from_numpy(d),
@@ -74,12 +119,20 @@ def train(game: Game, updates=40, seed=0, steps=32, epochs=4, batch=512, lr=0.00
             adv = gae(rewards, done, values, last)
             returns = (adv + values).flatten()
             adv = ((adv - adv.mean()) / (adv.std(unbiased=False) + 1e-8)).flatten()
+        collected = perf_counter()
+        phases["simulation"] += sim
+        phases["policy"] += policy_time
+        phases["rollout"] += collected - started - sim - policy_time
         for _ in range(epochs):
             for i in torch.randperm(count).split(batch):
                 logits, v = model(states.flatten(0, 1)[i])
                 dist = Categorical(logits=logits)
-                ratio = (dist.log_prob(actions.flatten()[i]) - old.flatten()[i]).exp()
-                gain = torch.minimum(ratio * adv[i], ratio.clamp(0.8, 1.2) * adv[i])
+                logp = dist.log_prob(actions.flatten()[i])
+                if algo == "ppo":
+                    ratio = (logp - old.flatten()[i]).exp()
+                    gain = torch.minimum(ratio * adv[i], ratio.clamp(0.8, 1.2) * adv[i])
+                else:
+                    gain = logp * adv[i]
                 loss = (
                     -gain.mean()
                     + 0.5 * (v - returns[i]).square().mean()
@@ -89,4 +142,7 @@ def train(game: Game, updates=40, seed=0, steps=32, epochs=4, batch=512, lr=0.00
                 loss.backward()
                 nn.utils.clip_grad_norm_(model.parameters(), 0.5)
                 opt.step()
+        phases["optimization"] += perf_counter() - collected
+    if timings is not None:
+        timings.update(phases)
     return model.eval()

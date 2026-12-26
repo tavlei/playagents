@@ -7,6 +7,9 @@ import time
 import numpy as np
 
 from .game import Catch
+from .pursuit import Pursuit, evaluate
+
+GAMES = {"catch": Catch, "pursuit": Pursuit}
 
 
 def score(policy):
@@ -23,8 +26,8 @@ def score(policy):
     }
 
 
-def benchmark(size, steps, seed):
-    game = Catch(size, seed)
+def benchmark(size, steps, seed, game_type=Catch):
+    game = game_type(size, seed)
     # Fixed action stream keeps policy inference and RNG for actions outside timing.
     actions = np.random.default_rng(seed).integers(game.actions, size=(64, size))
 
@@ -53,52 +56,121 @@ def positive(value):
     return int(value)
 
 
+def experiment(game, algo, envs, seed, updates):
+    import torch
+
+    from .ppo import train
+
+    torch.set_num_threads(1)
+    steps = 32 if algo == "ppo" else 4
+    phases = {}
+    start = time.perf_counter()
+    model = train(
+        GAMES[game](envs, seed),
+        seed=seed,
+        updates=updates * 32 // steps,
+        steps=steps,
+        algo=algo,
+        timings=phases,
+    )
+    elapsed = time.perf_counter() - start
+    total = envs * updates * 32
+    result = {
+        "transitions": total,
+        "rollout_steps": steps,
+        "seconds": round(elapsed, 4),
+        "train_steps_per_sec": round(total / elapsed),
+        "torch": str(torch.__version__),
+        "phase_seconds": phases,
+        "loop_pct": {
+            k: round(100 * v / sum(phases.values()), 2) for k, v in phases.items()
+        },
+    }
+    result.update((score if game == "catch" else evaluate)(model.act))
+    return model, result
+
+
+def load_model(path, game):
+    import torch
+
+    from .ppo import Policy, SplitPolicy
+
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    kind = SplitPolicy if "value.0.weight" in state else Policy
+    cls = GAMES[game]
+    if state["net.0.weight"].shape[1] != cls.features:
+        raise ValueError("checkpoint does not match --game")
+    model = kind(cls.features, cls.actions)
+    model.load_state_dict(state)
+    return model.eval()
+
+
+def compare(envs, updates, seeds):
+    runs = []
+    for seed in seeds:
+        for algo in ("ppo", "a2c"):
+            _, result = experiment("pursuit", algo, envs, seed, updates)
+            runs.append({"seed": seed, "algo": algo, **result})
+    rng = np.random.default_rng(0)
+    random_rate = evaluate(lambda x: rng.integers(Pursuit.actions, size=len(x)))[
+        "tracking_rate"
+    ]
+    return {
+        "game": "pursuit",
+        "random_rate": random_rate,
+        "runs": runs,
+        "mean_tracking_rate": {
+            a: statistics.mean(r["tracking_rate"] for r in runs if r["algo"] == a)
+            for a in ("ppo", "a2c")
+        },
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(prog="playagents")
     cmds = parser.add_subparsers(dest="command", required=True)
     bench = cmds.add_parser("bench")
     bench.add_argument("--steps", type=positive, default=2000)
     fit = cmds.add_parser("train")
-    fit.add_argument("--updates", type=positive, default=40)
     fit.add_argument("--save")
-    for cmd, size in [(bench, 4096), (fit, 128)]:
-        cmd.add_argument("--envs", type=positive, default=size)
-        cmd.add_argument("--seed", type=int, default=0)
+    fit.add_argument("--algo", choices=("ppo", "a2c"), default="ppo")
     test = cmds.add_parser("eval")
     test.add_argument("checkpoint")
+    sweep = cmds.add_parser("compare", help="Run matched PPO and A2C trials on Pursuit")
+    sweep.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    for cmd in (bench, fit, test):
+        cmd.add_argument("--game", choices=GAMES, default="catch")
+    for cmd in (bench, fit):
+        cmd.add_argument("--seed", type=int, default=0)
+    for cmd in (fit, sweep):
+        cmd.add_argument(
+            "--updates",
+            type=positive,
+            default=40,
+            help="32-tick blocks per lane (1 PPO or 8 A2C rollouts)",
+        )
+    for cmd in (bench, fit, sweep):
+        cmd.add_argument("--envs", type=positive, default=4096 if cmd is bench else 128)
     args = parser.parse_args()
     if args.command == "bench":
-        data = benchmark(args.envs, args.steps, args.seed)
+        data = benchmark(args.envs, args.steps, args.seed, GAMES[args.game])
+    elif args.command == "compare":
+        data = compare(args.envs, args.updates, args.seeds)
+    elif args.command == "train":
+        model, data = experiment(
+            args.game, args.algo, args.envs, args.seed, args.updates
+        )
+        if args.save:
+            import torch
+
+            torch.save(model.state_dict(), args.save)
     else:
         import torch
 
-        from .ppo import Policy, train
-
         torch.set_num_threads(1)
-        if args.command == "train":
-            start = time.perf_counter()
-            model = train(
-                Catch(args.envs, args.seed),
-                updates=args.updates,
-                seed=args.seed,
-                steps=32,
-            )
-            elapsed = time.perf_counter() - start
-            total = args.envs * args.updates * 32
-            data = {
-                "transitions": total,
-                "seconds": round(elapsed, 3),
-                "train_steps_per_sec": round(total / elapsed),
-                "torch": torch.__version__,
-            }
-            if args.save:
-                torch.save(model.state_dict(), args.save)
-        else:
-            model = Policy(Catch.features, Catch.actions)
-            model.load_state_dict(
-                torch.load(args.checkpoint, map_location="cpu", weights_only=True)
-            )
-            model.eval()
-            data = {}
-        data.update(score(model.act))
+        try:
+            model = load_model(args.checkpoint, args.game)
+        except (ValueError, KeyError, RuntimeError, OSError) as error:
+            parser.error(str(error))
+        data = (score if args.game == "catch" else evaluate)(model.act)
     print(json.dumps({**vars(args), **data}, indent=2))
