@@ -15,11 +15,18 @@ Install [uv](https://docs.astral.sh/uv/), then run
 ```sh
 git clone https://github.com/tavlei/playagents.git
 cd playagents
+uv run --locked playagents playground
 uv run --locked playagents compare
 uv run --locked playagents train --game pursuit --algo a2c --save pursuit.pt
 uv run --locked playagents eval --game pursuit pursuit.pt
 uv run --locked playagents bench --game pursuit
 ```
+
+### Interactive playground
+
+Open the generated `playground.html` in a browser. It contains both trained actors and runs offline. Drag the beacon in any arena to steer all three targets. Pause, step one tick, or adjust the target speed to restart the experiment. The score is the fraction of ticks inside the ring since the last restart.
+
+Use `playagents playground --seed 7 --updates 10 --output short.html` for a shorter training budget. The browser uses JavaScript numbers and a separate trajectory generator. Use the Python comparison for reproducible benchmark scores.
 
 ### Comparing training recipes
 

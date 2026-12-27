@@ -130,6 +130,11 @@ def compare(envs, updates, seeds):
 def main():
     parser = argparse.ArgumentParser(prog="playagents")
     cmds = parser.add_subparsers(dest="command", required=True)
+    playground = cmds.add_parser(
+        "playground", help="Train both policies and write a standalone Pursuit demo"
+    )
+    playground.add_argument("--output", default="playground.html")
+    playground.add_argument("--seed", type=int, default=0)
     bench = cmds.add_parser("bench")
     bench.add_argument("--steps", type=positive, default=2000)
     fit = cmds.add_parser("train")
@@ -146,7 +151,7 @@ def main():
         cmd.add_argument("--game", choices=GAMES, default="catch")
     for cmd in (bench, fit):
         cmd.add_argument("--seed", type=int, default=0)
-    for cmd in (fit, sweep):
+    for cmd in (fit, sweep, playground):
         cmd.add_argument(
             "--updates",
             type=positive,
@@ -156,7 +161,15 @@ def main():
     for cmd in (bench, fit, sweep):
         cmd.add_argument("--envs", type=positive, default=4096 if cmd is bench else 128)
     args = parser.parse_args()
-    if args.command == "bench":
+    if args.command == "playground":
+        from .playground import build
+
+        try:
+            build(args.output, args.seed, args.updates)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        data = {"file": str(Path(args.output).resolve())}
+    elif args.command == "bench":
         data = benchmark(args.envs, args.steps, args.seed, GAMES[args.game])
     elif args.command == "compare":
         data = compare(args.envs, args.updates, args.seeds)

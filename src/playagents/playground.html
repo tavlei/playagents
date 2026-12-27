@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pursuit — PlayAgents</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101314;
+      color: #f5f5ee;
+      font:
+        16px -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+    }
+    main {
+      max-width: 1240px;
+      margin: auto;
+      padding: 3vh 5vw;
+    }
+    header,
+    footer,
+    .bar,
+    .title,
+    .score {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer,
+    .micro,
+    output {
+      font:
+        12px ui-monospace,
+        Menlo,
+        monospace;
+      letter-spacing: 0.04em;
+      color: #b0b9ba;
+    }
+    header {
+      padding-bottom: 20px;
+      border-bottom: 1px solid #363d3d;
+    }
+    b {
+      color: white;
+      font: 700 20px Arial;
+      letter-spacing: -1px;
+    }
+    b:before {
+      content: "◢ ◤";
+      letter-spacing: -4px;
+      margin-right: 14px;
+      color: #c1fd61;
+    }
+    h1 {
+      margin: 0;
+      font: bold clamp(44px, 6vw, 78px) / 1 Arial;
+      letter-spacing: -0.065em;
+    }
+    .title {
+      margin: 4vh 0 3vh;
+    }
+    .title p {
+      color: #bcc4c2;
+      margin: 10px 0 0;
+      line-height: 1.45;
+    }
+    button {
+      background: #252b2c;
+      color: white;
+      border: 1px solid #3a4242;
+      border-radius: 7px;
+      font: 600 14px Arial;
+      padding: 12px 18px;
+      cursor: pointer;
+    }
+    button:hover {
+      filter: brightness(1.2);
+    }
+    #toggle {
+      background: #c1fd61;
+      border-color: #c1fd61;
+      color: #121510;
+      min-width: 94px;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    article {
+      border: 1px solid #363d3d;
+      background: #171c1d;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .score {
+      padding: 16px 18px;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+    }
+    strong {
+      font:
+        18px Menlo,
+        monospace;
+    }
+    progress {
+      width: 100%;
+      display: block;
+      height: 5px;
+      border: 0;
+      background: #2e383a;
+      accent-color: var(--color);
+    }
+    progress::-webkit-progress-bar {
+      background: #2e383a;
+    }
+    progress::-webkit-progress-value {
+      background: var(--color);
+    }
+    .bar {
+      padding: 24px 0;
+    }
+    .bar label {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 14px;
+    }
+    input {
+      accent-color: #c1fd61;
+    }
+    footer {
+      border-top: 1px solid #363d3d;
+      padding: 18px 0;
+      line-height: 1.6;
+    }
+    @media (max-width: 690px) {
+      section {
+        gap: 6px;
+      }
+      .score {
+        padding: 9px;
+        font-size: 15px;
+        gap: 4px;
+      }
+      strong {
+        font-size: 14px;
+      }
+      main {
+        padding: 20px 3vw;
+      }
+      .bar {
+        gap: 16px;
+      }
+      button {
+        padding: 11px 12px;
+      }
+      .title p {
+        font-size: 14px;
+      }
+    }
+  </style>
+  <main>
+    <header><b>PlayAgents</b><span>01 / POLICY PLAYGROUND</span></header>
+    <div class="title">
+      <div>
+        <h1>Pursuit</h1>
+        <p>Drag the yellow beacon in any arena. Compare time in range.</p>
+      </div>
+      <div>
+        <button id="toggle">Pause</button> <button id="step">Step</button>
+        <button id="reset">Restart</button>
+      </div>
+    </div>
+    <section></section>
+    <div class="bar">
+      <label
+        >Target speed
+        <input
+          aria-label="Target speed"
+          id="speed"
+          type="range"
+          min="10"
+          max="80"
+          value="55"
+        /><output id="rate">0.055</output></label
+      >
+      <span id="clock" class="micro"></span
+      ><span class="micro" id="status"></span>
+    </div>
+    <footer>
+      <span>__STEPS__ training steps per policy · Seed __SEED__</span
+      ><span>32 ticks per round · Scores accumulate until restart</span>
+    </footer>
+  </main>
+  <script>
+    const networks = __WEIGHTS__;
+    function action(layers, x) {
+      for (const [i, [w, b]] of layers.entries()) {
+        x = w.map((row, j) => {
+          const y = row.reduce((s, v, k) => s + v * x[k], b[j]);
+          return i === 2 ? y : Math.tanh(y);
+        });
+      }
+      return x.indexOf(Math.max(...x));
+    }
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const colors = ["#ff9875", "#bcf963", "#80bfff"];
+    let agents,
+      beacon,
+      velocity,
+      tick,
+      seed,
+      paused = false,
+      dragging = false;
+    const panels = ["Random", "PPO", "A2C"].map((name, i) => {
+      const card = document.createElement("article");
+      card.style.setProperty("--color", colors[i]);
+      card.innerHTML =
+        '<div class="score">' +
+        name +
+        '<strong style="color:var(--color)">0%</strong></div><canvas width="720" height="720" aria-label="' +
+        name +
+        ' arena"></canvas><progress aria-label="' +
+        name +
+        ' tracking" max="1" value="0"></progress>';
+      document.querySelector("section").append(card);
+      const canvas = card.querySelector("canvas");
+      function drag(e) {
+        const r = canvas.getBoundingClientRect();
+        beacon = [e.clientX - r.left, e.clientY - r.top].map((n) =>
+          clamp((n / r.width - 0.08) / 0.84),
+        );
+        draw();
+      }
+      canvas.onpointerdown = (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        dragging = true;
+        drag(e);
+      };
+      canvas.onpointermove = (e) => {
+        if (canvas.hasPointerCapture(e.pointerId)) drag(e);
+      };
+      canvas.onlostpointercapture = () => {
+        dragging = false;
+      };
+      return {
+        ctx: canvas.getContext("2d"),
+        score: card.querySelector("strong"),
+        progress: card.querySelector("progress"),
+      };
+    });
+    function random() {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function clamp(n) {
+      return Math.max(0, Math.min(1, n));
+    }
+    function round() {
+      const start = [random(), random()],
+        angle = random() * Math.PI * 2;
+      beacon = [random(), random()];
+      velocity = [Math.cos(angle), Math.sin(angle)];
+      for (const a of agents) {
+        a.pos = start.slice();
+        a.trail = [a.pos];
+      }
+    }
+    function restart() {
+      seed = (__SEED__ + 42) >>> 0;
+      tick = 0;
+      agents = panels.map(() => ({ hits: 0 }));
+      round();
+      draw();
+    }
+    function advance() {
+      if (tick && tick % 32 === 0) {
+        const held = beacon;
+        round();
+        if (dragging) beacon = held;
+      }
+      const v = velocity.map((x) =>
+        dragging ? 0 : (x * Number($("speed").value)) / 1000,
+      );
+      agents.forEach((a, i) => {
+        const [x, y] = a.pos;
+        const k =
+          i === 0
+            ? Math.floor(random() * 9)
+            : action(networks[i - 1], [
+                x - 0.5,
+                y - 0.5,
+                beacon[0] - x,
+                beacon[1] - y,
+                v[0] / 0.08,
+                v[1] / 0.08,
+                1 - (tick % 32) / 32,
+              ]);
+        a.pos = [
+          clamp(x + ((k % 3) - 1) * 0.08),
+          clamp(y + (Math.floor(k / 3) - 1) * 0.08),
+        ];
+        a.trail.push(a.pos);
+        if (a.trail.length > 13) a.trail.shift();
+      });
+      beacon = beacon.map((x, i) => {
+        const p = x + v[i];
+        if (p < 0 || p > 1) velocity[i] *= -1;
+        return p > 1 ? 2 - p : Math.abs(p);
+      });
+      for (const a of agents) if (inRange(a)) a.hits++;
+      tick++;
+      draw();
+    }
+    function inRange(a) {
+      return Math.hypot(a.pos[0] - beacon[0], a.pos[1] - beacon[1]) <= 0.105;
+    }
+    function draw() {
+      const px = (u) => 58 + 604 * u;
+      panels.forEach(({ ctx: c, score, progress }, i) => {
+        const a = agents[i],
+          color = colors[i];
+        const dot = (x, y, r, fill) => {
+          c.beginPath();
+          c.arc(px(x), px(y), r, 0, Math.PI * 2);
+          c.fillStyle = fill;
+          c.fill();
+        };
+        c.fillStyle = "#111819";
+        c.fillRect(0, 0, 720, 720);
+        for (let u = 0; u <= 16; u++)
+          for (let v = 0; v <= 16; v++) dot(u / 16, v / 16, 2, "#364143");
+        c.lineWidth = 3;
+        c.strokeStyle = inRange(a) ? color : "#eeca61";
+        dot(...beacon, 63, inRange(a) ? color + "20" : "#ffcc5514");
+        c.stroke();
+        for (let j = 1; j < a.trail.length; j++) {
+          c.strokeStyle = color;
+          c.globalAlpha = j / a.trail.length;
+          c.lineWidth = 3 + j * 0.7;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(...a.trail[j - 1].map(px));
+          c.lineTo(...a.trail[j].map(px));
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+        dot(...a.pos, 19, color);
+        dot(...a.pos, 9, "#101314");
+        c.save();
+        c.translate(...beacon.map(px));
+        c.rotate(Math.PI / 4);
+        c.fillStyle = "#ffda52";
+        c.fillRect(-10, -10, 20, 20);
+        c.restore();
+        progress.value = tick ? a.hits / tick : 0;
+        score.textContent = tick
+          ? (100 * progress.value).toFixed(1) + "%"
+          : "—";
+      });
+      $("clock").textContent =
+        "ROUND " +
+        (tick ? Math.ceil(tick / 32) : 1) +
+        "  /  TICK " +
+        (tick ? ((tick - 1) % 32) + 1 : 0) +
+        " OF 32";
+      $("status").textContent = paused ? "Ⅱ PAUSED" : "● LIVE INFERENCE";
+    }
+    function pause(value) {
+      paused = value;
+      $("toggle").textContent = paused ? "Resume" : "Pause";
+      draw();
+    }
+    $("toggle").onclick = () => pause(!paused);
+    $("step").onclick = () => {
+      pause(true);
+      advance();
+    };
+    $("reset").onclick = restart;
+    $("speed").oninput = () => {
+      $("rate").textContent = ($("speed").value / 1000).toFixed(3);
+      restart();
+    };
+    restart();
+    setInterval(() => {
+      if (!paused) advance();
+    }, 125);
+  </script>
+</html>
