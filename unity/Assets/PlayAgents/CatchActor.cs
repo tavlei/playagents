@@ -17,14 +17,15 @@ namespace PlayAgents
 
         public int Move(int paddle, int spark, int tick)
         {
-            float[] state = { paddle / 8f, (spark - paddle) / 8f, 1f - tick / 8f };
+            var state = new float[3];
+            CatchRules.Observe(paddle, spark, tick, state);
             using var input = new Tensor<float>(new TensorShape(1, 3), state);
             worker.Schedule(input);
             using var logits = ((Tensor<float>)worker.PeekOutput()).ReadbackAndClone();
             int best = 0;
             for (int i = 1; i < 3; i++)
                 if (logits[i] > logits[best]) best = i;
-            return Mathf.Clamp(paddle + best - 1, 0, 8);
+            return CatchRules.Move(paddle, best);
         }
 
         public void Dispose() => worker.Dispose();

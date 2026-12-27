@@ -15,3 +15,6 @@ dist/
 /unity/Assets/PlayAgents/Resources/*.json*
 /unity/Assets/PlayAgents/Resources/*.onnx.meta
 /playground.html
+/examples/CatchHost/bin/
+/examples/CatchHost/obj/
+!/unity/README.md
