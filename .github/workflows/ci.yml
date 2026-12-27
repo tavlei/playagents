@@ -16,9 +16,9 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --locked
-      - run: uv run --locked ruff check
-      - run: uv run --locked ruff format --check
-      - run: uv run --locked pytest -q
-      - run: uv run --locked playagents bench --steps 100
-      - run: uv run --locked playagents compare --envs 16 --updates 1 --seeds 0
+      - run: uv sync --locked --extra export
+      - run: uv run --locked --extra export ruff check
+      - run: uv run --locked --extra export ruff format --check
+      - run: uv run --locked --extra export pytest -q
+      - run: uv run --locked --extra export playagents bench --steps 100
+      - run: uv run --locked --extra export playagents compare --envs 16 --updates 1 --seeds 0

@@ -9,12 +9,18 @@ dependencies = ["numpy>=2", "torch>=2.6"]
 [project.scripts]
 playagents = "playagents.cli:main"
 
+[project.optional-dependencies]
+export = [
+    "onnx>=1.17",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
+    "onnxruntime>=1.20",
     "pillow>=13.0.0",
     "pytest>=8",
     "ruff>=0.11",
