@@ -6,7 +6,7 @@ Train and compare game agents on a laptop. PlayAgents is an experimental CPU rei
 
 In **Pursuit**, each agent tries to stay inside the moving ring. The counters show ticks in range. Each panel uses the same starting positions and target trajectory. Rebuild this demo with `uv run examples/pursuit_replay.py`.
 
-Inspired by Unity ML-Agents. This independent project runs standalone. An [experimental Unity sample](unity/README.md) runs a standalone ONNX actor. [Train on the same C# Catch rules](unity/README.md#train-on-the-shared-c-rules) with .NET 10 without opening the editor. Training against ML-Agents scenes is still planned.
+Inspired by Unity ML-Agents. This independent project runs standalone. An [experimental Unity sample](unity/README.md) runs a standalone ONNX actor. [Train on the same C# Catch rules](unity/README.md#train-on-the-shared-c-rules) with .NET 10 without opening the editor. [Train PPO in the official ML-Agents Basic player](unity/Basic.md) without opening the editor.
 
 ## First run
 
@@ -98,7 +98,7 @@ The default simulation benchmark measured 202.5 million individual lane transiti
 
 ## Roadmap
 
-1. Run the Catch parity check in a licensed Unity editor and connect one ML-Agents training scene.
+1. Run the Catch parity check in a licensed Unity editor and investigate Basic training variance.
 2. Verify observations, action masks, episode boundaries and inference round trips before claiming compatibility.
 3. Profile simulation, transport and optimization separately. Use identical scenes and report time to a target score before choosing a native backend.
 
