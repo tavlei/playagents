@@ -5,3 +5,12 @@ __pycache__/
 dist/
 *.pt
 .DS_Store
+/unity/*
+!/unity/Assets/
+!/unity/Packages/
+!/unity/ProjectSettings/
+/unity/ProjectSettings/*
+!/unity/ProjectSettings/ProjectVersion.txt
+/unity/Assets/PlayAgents/Resources/*.onnx*
+/unity/Assets/PlayAgents/Resources/*.json*
+/unity/Assets/PlayAgents/Resources/*.onnx.meta

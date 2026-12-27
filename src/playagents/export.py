@@ -1,0 +1,60 @@
+"""Export greedy discrete actors without the training-only value head."""
+
+from pathlib import Path
+
+import numpy as np
+
+
+def layers(model, actions):
+    for i in (0, 2, 4):
+        layer = model.net[i]
+        weight = layer.weight.detach().cpu().numpy()
+        bias = layer.bias.detach().cpu().numpy()
+        if i == 4:
+            weight, bias = weight[:actions], bias[:actions]
+        if not np.isfinite(weight).all() or not np.isfinite(bias).all():
+            raise ValueError("non-finite policy parameters")
+        yield weight, bias
+
+
+def export_onnx(model, game, path):
+    import onnx
+    from onnx import TensorProto, helper, numpy_helper
+
+    nodes = []
+    parameters = []
+    previous = "observations"
+    for index, (weight, bias) in enumerate(layers(model, game.actions)):
+        w, b, out = f"w{index}", f"b{index}", f"hidden{index}"
+        parameters.extend(
+            [
+                numpy_helper.from_array(weight.T.copy(), w),
+                numpy_helper.from_array(bias, b),
+            ]
+        )
+        terminal = index == 2
+        nodes.append(
+            helper.make_node("Gemm", [previous, w, b], ["logits" if terminal else out])
+        )
+        if not terminal:
+            previous = f"activation{index}"
+            nodes.append(helper.make_node("Tanh", [out], [previous]))
+    graph = helper.make_graph(
+        nodes,
+        "PlayAgents",
+        [
+            helper.make_tensor_value_info(
+                "observations", TensorProto.FLOAT, [1, game.features]
+            )
+        ],
+        [helper.make_tensor_value_info("logits", TensorProto.FLOAT, [1, game.actions])],
+        parameters,
+    )
+    actor = helper.make_model(
+        graph,
+        producer_name="playagents",
+        ir_version=8,
+        opset_imports=[helper.make_opsetid("", 13)],
+    )
+    onnx.checker.check_model(actor, full_check=True)
+    Path(path).write_bytes(actor.SerializeToString())

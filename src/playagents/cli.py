@@ -3,6 +3,7 @@ import json
 import platform
 import statistics
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -136,9 +137,12 @@ def main():
     fit.add_argument("--algo", choices=("ppo", "a2c"), default="ppo")
     test = cmds.add_parser("eval")
     test.add_argument("checkpoint")
+    export = cmds.add_parser("export", help="Export an actor for inference")
+    export.add_argument("checkpoint")
+    export.add_argument("output")
     sweep = cmds.add_parser("compare", help="Run matched PPO and A2C trials on Pursuit")
     sweep.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
-    for cmd in (bench, fit, test):
+    for cmd in (bench, fit, test, export):
         cmd.add_argument("--game", choices=GAMES, default="catch")
     for cmd in (bench, fit):
         cmd.add_argument("--seed", type=int, default=0)
@@ -170,7 +174,26 @@ def main():
         torch.set_num_threads(1)
         try:
             model = load_model(args.checkpoint, args.game)
-        except (ValueError, KeyError, RuntimeError, OSError) as error:
+        except (
+            ValueError,
+            KeyError,
+            RuntimeError,
+            OSError,
+            TypeError,
+            IndexError,
+        ) as error:
             parser.error(str(error))
+        if args.command == "export":
+            if (
+                Path(args.output).suffix.lower() != ".onnx"
+                or Path(args.output).resolve() == Path(args.checkpoint).resolve()
+            ):
+                parser.error("choose a separate .onnx output file")
+            from .export import export_onnx
+
+            try:
+                export_onnx(model, GAMES[args.game], args.output)
+            except ImportError:
+                parser.error("Install the export extra with uv sync --extra export")
         data = (score if args.game == "catch" else evaluate)(model.act)
     print(json.dumps({**vars(args), **data}, indent=2))
