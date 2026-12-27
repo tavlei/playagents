@@ -23,8 +23,8 @@ namespace PlayAgents
 
         void ResetRound()
         {
-            paddle = Random.Range(0, 9);
-            spark = Random.Range(0, 9);
+            paddle = Random.Range(0, CatchRules.Width);
+            spark = Random.Range(0, CatchRules.Width);
             tick = 0;
             next = Time.unscaledTime + 0.3f;
         }
@@ -32,13 +32,13 @@ namespace PlayAgents
         void Update()
         {
             if (paused || actor == null || Time.unscaledTime < next) return;
-            if (tick == 8) { ResetRound(); return; }
+            if (tick == CatchRules.Horizon) { ResetRound(); return; }
             paddle = actor.Move(paddle, spark, tick++);
             next = Time.unscaledTime + 0.14f;
-            if (tick == 8)
+            if (tick == CatchRules.Horizon)
             {
                 games++;
-                if (paddle == spark) hits++;
+                if (CatchRules.Caught(paddle, spark)) hits++;
                 next += 0.45f;
             }
         }

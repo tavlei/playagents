@@ -6,7 +6,7 @@ Train and compare game agents on a laptop. PlayAgents is an experimental CPU rei
 
 In **Pursuit**, each agent tries to stay inside the moving ring. The counters show ticks in range. Each panel uses the same starting positions and target trajectory. Rebuild this demo with `uv run examples/pursuit_replay.py`.
 
-Inspired by Unity ML-Agents. This independent project runs standalone. An [experimental Unity sample](unity/README.md) runs a standalone ONNX actor. Training against ML-Agents scenes is still planned.
+Inspired by Unity ML-Agents. This independent project runs standalone. An [experimental Unity sample](unity/README.md) runs a standalone ONNX actor. [Train on the same C# Catch rules](unity/README.md#train-on-the-shared-c-rules) with .NET 10 without opening the editor. Training against ML-Agents scenes is still planned.
 
 ## First run
 

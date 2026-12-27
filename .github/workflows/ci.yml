@@ -16,9 +16,15 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
+      - uses: actions/setup-dotnet@v6.1.0
+        if: matrix.python == '3.12'
+        with:
+          dotnet-version: '10.0.x'
       - run: uv sync --locked --extra export
       - run: uv run --locked --extra export ruff check
       - run: uv run --locked --extra export ruff format --check
       - run: uv run --locked --extra export pytest -q
       - run: uv run --locked --extra export playagents bench --steps 100
       - run: uv run --locked --extra export playagents compare --envs 16 --updates 1 --seeds 0
+      - run: uv run --locked --extra export python examples/train_csharp.py
+        if: matrix.python == '3.12'
