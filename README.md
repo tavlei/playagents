@@ -1,6 +1,6 @@
 # PlayAgents
 
-Train and compare game agents on a laptop. PlayAgents is an experimental CPU reinforcement learning framework with two batched games, PPO, A2C and replay scripts.
+Train and compare game agents on a laptop. PlayAgents is an experimental CPU reinforcement learning framework with three batched games, PPO, A2C and replay scripts.
 
 ![Three policies following the same bouncing beacon](examples/pursuit.gif)
 
@@ -41,6 +41,22 @@ Use `playagents playground --seed 7 --updates 10 --output short.html` for a shor
 [Raw sample on Apple M5](benchmarks/pursuit-m5.json). Each learned policy is evaluated greedily on the same 512 episodes. Scores average three training seeds. Random uses one seeded stream. PPO shares a trunk and runs four epochs per 32 ticks. A2C uses independent networks and one full-batch update every four ticks. Equal samples imply different compute budgets. Three seeds on one game cannot establish an algorithm ranking.
 
 The JSON separates environment steps, policy sampling, rollout bookkeeping including advantage estimation, and optimization. Loop shares exclude initialization. Total training seconds include setup and may include one-time PyTorch costs. At these batch sizes even removing simulation time entirely would save under 5% of the loop. Profile more demanding games before adding a native engine.
+
+### Formation · two-agent escort
+
+![Two agents hold rotating positions around one beacon](examples/formation.gif)
+
+Run `uv run --locked python examples/formation.py` to train three PPO seeds, print JSON timings and scores, and regenerate this replay with seed 0. Formation is available through the Python API and this example. The train CLI still supports Catch and Pursuit.
+
+Each pair shares a policy. Agents observe their own displacement and their partner's displacement from assigned slots. Both earn a bonus when they occupy their slots simultaneously. The slots rotate around a bouncing beacon. This measures following a prescribed formation. It does not establish that agents learned to communicate.
+
+[Apple M5 trial data](benchmarks/formation-m5.json) for 64 teams, 40 updates and 163,840 agent transitions per seed. Evaluation uses the same 512 episodes of 32 ticks per comparison. The score counts ticks with both agents in position. Random actions use a fixed stream across runs.
+
+| Team | Mean time in formation |
+| --- | ---: |
+| Two random agents | 0.09% |
+| PPO and random | 2.57% |
+| Two PPO agents | 82.87% |
 
 ### Catch
 
