@@ -97,3 +97,13 @@ To rerun, use the `PLAYER` variable above and the [pinned API wheel](unity/Basic
 uv run --locked --extra unity python examples/profile_player.py "$PLAYER" --output dist/player/direct.json
 uv run --locked --with grpcio==1.86.1 --with protobuf==3.20.3 --with onnx==1.17.0 python examples/profile_player.py "$PLAYER" --api-wheel dist/basic/api.whl --output dist/player/reference.json
 ```
+
+### Explore a harder multi-branch player
+
+```sh
+uv run --locked --extra unity python examples/compare_walljump.py "$PLAYER" --seed 0 > dist/player/wall-0.json
+```
+
+This experiment deliberately uses one shared PPO actor across the two WallJump behaviors and all 54 joint actions. Both recipes collect 393,216 transitions from 24 lanes. Each keeps seven candidate actors, compares them on a fresh 256-tick validation player with seed 10000 and scores the selected policy over 1,024 ticks from seed 1700. Repeat with other training seeds. A single run can take several minutes.
+
+The second recipe tries a smaller learning rate, longer rollouts, fewer optimization epochs and smaller minibatches. It borrows settings from the [upstream WallJump example](https://github.com/Unity-Technologies/ml-agents/blob/release_22/config/ppo/WallJump.yaml). PlayAgents keeps the same 64-unit network and shared policy across both recipes. The experiment compares complete training configurations. It cannot attribute a change to one parameter. Large negative returns, runs with no completed episodes and frequent timeouts all warrant inspection. A higher fixed-horizon score can reflect avoiding falls without consistently reaching the goal.
