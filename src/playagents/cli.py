@@ -138,8 +138,9 @@ def seed_value(raw):
 def main():
     parser = argparse.ArgumentParser(prog="playagents")
     cmds = parser.add_subparsers(dest="command", required=True)
-    from . import unity_cli
+    from . import imitate_cli, unity_cli
 
+    imitate_cli.register(cmds, positive, seed_value)
     unity_cli.register(cmds, positive, seed_value)
     gym = cmds.add_parser(
         "gym", help="Check, train or evaluate a trusted Gymnasium environment"
@@ -242,7 +243,14 @@ def run(args, parser):
 
         serve(args.runs, args.port)
         return
-    if args.command == "unity":
+    if args.command == "imitate":
+        from . import imitate_cli
+
+        try:
+            data = imitate_cli.run(args)
+        except ImportError:
+            parser.error("Install the export extra to save an ONNX driver")
+    elif args.command == "unity":
         from . import unity_cli
 
         try:

@@ -1,0 +1,194 @@
+{
+  "python": "3.12.11",
+  "torch": "2.16.0",
+  "numpy": "2.5.5",
+  "teacher": {
+    "seed": 2,
+    "updates": 40,
+    "envs": 64,
+    "metrics": {
+      "mean_laps": 1.77914767181309,
+      "offroad_rate": 0.0,
+      "mean_return": 215.193474650383,
+      "episodes": 128
+    }
+  },
+  "epochs": 16,
+  "batch_size": 128,
+  "training_track_seed": 123,
+  "evaluation_track_seed": 9031,
+  "experiments": [
+    {
+      "tracks": 1,
+      "examples": 128,
+      "runs": [
+        {
+          "seed": 0,
+          "mean_laps": 1.1680885649091604,
+          "offroad_rate": 0.40618896484375,
+          "mean_return": -12.487384974956512,
+          "episodes": 128
+        },
+        {
+          "seed": 1,
+          "mean_laps": 0.5076614358575735,
+          "offroad_rate": 0.85772705078125,
+          "mean_return": -325.5346008464694,
+          "episodes": 128
+        },
+        {
+          "seed": 2,
+          "mean_laps": 1.1687764669210159,
+          "offroad_rate": 0.4027099609375,
+          "mean_return": -11.604653388261795,
+          "episodes": 128
+        },
+        {
+          "seed": 3,
+          "mean_laps": 1.0014552254653355,
+          "offroad_rate": 0.5150146484375,
+          "mean_return": -71.65510438010097,
+          "episodes": 128
+        },
+        {
+          "seed": 4,
+          "mean_laps": 0.7087322572428736,
+          "offroad_rate": 0.743408203125,
+          "mean_return": -227.17456856369972,
+          "episodes": 128
+        }
+      ],
+      "mean_laps": 0.9109427900791918,
+      "offroad_rate": 0.585009765625
+    },
+    {
+      "tracks": 4,
+      "examples": 512,
+      "runs": [
+        {
+          "seed": 0,
+          "mean_laps": 1.8122674782154506,
+          "offroad_rate": 0.0,
+          "mean_return": 212.43952354043722,
+          "episodes": 128
+        },
+        {
+          "seed": 1,
+          "mean_laps": 1.523322392957321,
+          "offroad_rate": 0.17681884765625,
+          "mean_return": 92.6326476559043,
+          "episodes": 128
+        },
+        {
+          "seed": 2,
+          "mean_laps": 1.859796497152233,
+          "offroad_rate": 0.00140380859375,
+          "mean_return": 207.13642985373735,
+          "episodes": 128
+        },
+        {
+          "seed": 3,
+          "mean_laps": 1.7946612911491582,
+          "offroad_rate": 0.00030517578125,
+          "mean_return": 206.13527278602123,
+          "episodes": 128
+        },
+        {
+          "seed": 4,
+          "mean_laps": 1.8188672310246567,
+          "offroad_rate": 0.000244140625,
+          "mean_return": 209.40968543291092,
+          "episodes": 128
+        }
+      ],
+      "mean_laps": 1.7617829780997638,
+      "offroad_rate": 0.03575439453125
+    },
+    {
+      "tracks": 16,
+      "examples": 2048,
+      "runs": [
+        {
+          "seed": 0,
+          "mean_laps": 1.7791521141152296,
+          "offroad_rate": 0.0,
+          "mean_return": 215.26280184090137,
+          "episodes": 128
+        },
+        {
+          "seed": 1,
+          "mean_laps": 1.780052148134809,
+          "offroad_rate": 0.0,
+          "mean_return": 214.993188098073,
+          "episodes": 128
+        },
+        {
+          "seed": 2,
+          "mean_laps": 1.7795718856917786,
+          "offroad_rate": 0.0,
+          "mean_return": 215.1139440536499,
+          "episodes": 128
+        },
+        {
+          "seed": 3,
+          "mean_laps": 1.7800669170565306,
+          "offroad_rate": 0.0,
+          "mean_return": 215.03187835216522,
+          "episodes": 128
+        },
+        {
+          "seed": 4,
+          "mean_laps": 1.7799058129009777,
+          "offroad_rate": 0.0,
+          "mean_return": 215.34381920099258,
+          "episodes": 128
+        }
+      ],
+      "mean_laps": 1.779749775579865,
+      "offroad_rate": 0.0
+    },
+    {
+      "tracks": 32,
+      "examples": 4096,
+      "runs": [
+        {
+          "seed": 0,
+          "mean_laps": 1.77885086053421,
+          "offroad_rate": 0.0,
+          "mean_return": 215.2672435939312,
+          "episodes": 128
+        },
+        {
+          "seed": 1,
+          "mean_laps": 1.779554060128679,
+          "offroad_rate": 0.0,
+          "mean_return": 215.3743893057108,
+          "episodes": 128
+        },
+        {
+          "seed": 2,
+          "mean_laps": 1.7788949695068883,
+          "offroad_rate": 0.0,
+          "mean_return": 215.2579687088728,
+          "episodes": 128
+        },
+        {
+          "seed": 3,
+          "mean_laps": 1.7792910108392497,
+          "offroad_rate": 0.0,
+          "mean_return": 215.3727111518383,
+          "episodes": 128
+        },
+        {
+          "seed": 4,
+          "mean_laps": 1.7790415147915457,
+          "offroad_rate": 0.0,
+          "mean_return": 215.29323661327362,
+          "episodes": 128
+        }
+      ],
+      "mean_laps": 1.7791264831601146,
+      "offroad_rate": 0.0
+    }
+  ]
+}

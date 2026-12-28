@@ -12,11 +12,15 @@ from uuid import uuid4
 
 from . import api
 from .checkpoints import atomic_file, checkpoint_info
+from .drives import replay_drive
 from .export import export_onnx
+from .imitation import imitate
 from .replays import METRICS, RENDERS, SCENARIOS
 
 LOG = logging.getLogger(__name__)
+DRIVES = ("drive-ember.json", "drive-marina.json", "drive-ridge.json")
 FILES = (
+    *DRIVES,
     "actor.pt",
     "actor.onnx",
     "training.ckpt",
@@ -111,9 +115,22 @@ def _record(file):
     row = json.loads(file.read_text(encoding="utf8"))
     if row["id"] != file.parent.name or not re.fullmatch("[0-9a-f]{32}", row["id"]):
         return None
-    _validate(row["game"], row["algo"], row["envs"], row["seed"], 1)
-    if type(row["updates"]) is not int or row["updates"] < 1:
-        return None
+    if row["algo"] == "bc":
+        if (
+            row["game"] != "racing"
+            or type(row["envs"]) is not int
+            or not 1 <= row["envs"] <= len(DRIVES)
+            or type(row["seed"]) is not int
+            or not 0 <= row["seed"] <= 999999
+            or row["examples"] != row["envs"] * 128
+            or type(row["epochs"]) is not int
+            or not 1 <= row["epochs"] <= 200
+        ):
+            return None
+    else:
+        _validate(row["game"], row["algo"], row["envs"], row["seed"], 1)
+        if type(row["updates"]) is not int or row["updates"] < 1:
+            return None
     if row["status"] not in (
         "complete",
         "paused",
@@ -206,6 +223,55 @@ class Studio:
         }
         return self._launch(row)
 
+    def teach(self, key, drives):
+        """Rebuild a small batch of demonstrations using only known Studio tracks."""
+        import numpy as np
+
+        if not isinstance(drives, list) or not 1 <= len(drives) <= len(DRIVES):
+            raise ValueError("Choose up to three completed drives.")
+        with self.lock:
+            parent = self.runs.get(key)
+            if (
+                not parent
+                or parent["game"] != "racing"
+                or parent["status"] == "training"
+            ):
+                raise ValueError("Choose a recorded Racing run.")
+            if self.busy:
+                raise ValueError("A run is already training.")
+        files = {}
+        for drive in drives:
+            index = drive["index"]
+            if (
+                type(index) is not int
+                or not 0 <= index < len(parent["replays"])
+                or DRIVES[index] in files
+            ):
+                raise ValueError("Each demonstration needs its own track.")
+            trace = parent["replays"][index]
+            files[DRIVES[index]] = {
+                "format": "playagents.racing.v1",
+                "track": trace["track"],
+                "initial_radius": trace["paths"][1][0][1],
+                "actions": drive["actions"],
+            }
+        obs, controls, scores = zip(*(replay_drive(data) for data in files.values()))
+        row = {
+            "parent": key,
+            "game": "racing",
+            "algo": "bc",
+            "envs": len(files),
+            "seed": parent["seed"],
+            "epochs": 16,
+            "examples": 128 * len(files),
+            "curve": [],
+            "replays": [],
+            "demonstrations": dict(zip(files, scores)),
+        }
+        return self._launch(
+            row, demonstrations=(np.vstack(obs), np.vstack(controls), files)
+        )
+
     def extend(self, key, updates):
         if type(updates) is not int or not 1 <= updates <= 200:
             raise ValueError("Choose 1–200 additional blocks.")
@@ -214,6 +280,7 @@ class Studio:
             if (
                 not parent
                 or parent["status"] == "training"
+                or parent["algo"] == "bc"
                 or "training.ckpt" not in parent.get("files", [])
             ):
                 raise ValueError("This run has no saved training state.")
@@ -245,7 +312,7 @@ class Studio:
             return None
         return path
 
-    def _launch(self, row, source=None):
+    def _launch(self, row, source=None, *, demonstrations=None):
         with self.lock:
             if self.busy:
                 raise ValueError("A run is already training.")
@@ -262,7 +329,7 @@ class Studio:
                 del self.runs[next(k for k in self.runs if k != "sample")]
             self.revision += 1
             self.worker = threading.Thread(
-                target=self.execute, args=(row, source), daemon=True
+                target=self.execute, args=(row, source, demonstrations), daemon=True
             )
             self.worker.start()
             return key
@@ -271,6 +338,8 @@ class Studio:
         with self.lock:
             if not self.active or key != self.active:
                 raise ValueError("Select the active run to pause it.")
+            if self.runs[key]["algo"] == "bc":
+                raise ValueError("Behavior cloning runs cannot pause.")
             self.pause_requested.set()
 
     def stop(self, key):
@@ -287,7 +356,7 @@ class Studio:
             self.runs[row["id"]] = row.copy()
             self.revision += 1
 
-    def execute(self, row, source):
+    def execute(self, row, source, demonstrations=None):
         start = time.monotonic()
         game = row["game"]
         render = RENDERS[game]
@@ -295,6 +364,18 @@ class Studio:
         checkpoint = directory / "training.ckpt"
         last_model = None
         try:
+
+            def preview(samples, model):
+                result = api.evaluate(model, game)
+                row.update(
+                    curve=[*row["curve"], [samples, result[METRICS[game]]]],
+                    metrics=result,
+                    replays=[render(model, SCENARIOS[0])],
+                    seconds=round(time.monotonic() - start, 2),
+                )
+                self._publish(row)
+                if self.cancel.is_set():
+                    raise Cancelled
 
             def progress(step, model):
                 nonlocal last_model
@@ -304,18 +385,16 @@ class Studio:
                     return
                 last_model = model
                 row["saved_updates"] = step // 32
-                result = api.evaluate(model, game)
-                row.update(
-                    curve=[*row["curve"], [step * row["envs"], result[METRICS[game]]]],
-                    metrics=result,
-                    replays=[render(model, SCENARIOS[0])],
-                    seconds=round(time.monotonic() - start, 2),
-                )
-                self._publish(row)
-                if self.cancel.is_set():
-                    raise Cancelled
+                preview(step * row["envs"], model)
                 if self.pause_requested.is_set() and step < row["updates"] * 32:
                     raise PauseRequested
+
+            def cloning(epoch, model, loss):
+                if self.cancel.is_set():
+                    raise Cancelled
+                row["loss"] = loss
+                if epoch % 2 == 0 or epoch == row["epochs"]:
+                    preview(epoch * row["examples"], model)
 
             options = {
                 "callback": progress,
@@ -323,7 +402,19 @@ class Studio:
                 "checkpoint_every": INTERVAL,
             }
             try:
-                if source:
+                if demonstrations is not None:
+                    obs, controls, files = demonstrations
+                    for name, data in files.items():
+                        _write(directory / name, json.dumps(data, allow_nan=False))
+                    model = imitate(
+                        api.GAMES[game],
+                        obs,
+                        controls,
+                        seed=row["seed"],
+                        epochs=row["epochs"],
+                        callback=cloning,
+                    )
+                elif source:
                     model = api.resume(source, row["updates"] - row["start"], **options)
                 else:
                     env = api.make(game, row["envs"], row["seed"])
@@ -343,7 +434,7 @@ class Studio:
                 except Exception:
                     LOG.exception("Optional ONNX export failed")
                     row["warning"] = (
-                        "ONNX export failed. The PyTorch actor and checkpoint are available."
+                        "ONNX export failed. The PyTorch actor is available."
                     )
             row.update(replays=[render(model, i) for i in SCENARIOS], status=status)
             filename = "race.html" if game == "racing" else game + ".html"

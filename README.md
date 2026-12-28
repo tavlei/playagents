@@ -12,7 +12,7 @@ cd playagents
 uv run --locked --extra export playagents studio
 ```
 
-Open [Studio](http://127.0.0.1:8765/). Choose [Race the agent](RACING.md#race-the-agent) to drive against the sample right away, or click **Train agent** to make your own opponent. Pause training to save a checkpoint, continue it as a new experiment, or compare a completed run with the sample. Download the actor, ONNX graph, training state, report and offline replay from **Run files**. The dashboard and training run locally. A normal installation uses Python and PyTorch. Rust and Unity are optional.
+Open [Studio](http://127.0.0.1:8765/). Choose [Race the agent](RACING.md#race-the-agent) to drive against the sample right away, or click **Train agent** to make your own opponent. After a race you can [teach a new policy from your own driving](IMITATION.md). For reinforcement learning, pause to save a checkpoint, continue it as a new experiment, or compare a completed run with the sample. Download the actor, ONNX graph, training state, report and offline replay from **Run files**. The dashboard and training run locally. A normal installation uses Python and PyTorch. Rust and Unity are optional.
 
 [Developer guide and migration](GUIDE.md) · [Your game and Gymnasium](CUSTOM.md) · [Racing and Rust measurements](RACING.md) · [Unity player guide](UNITY.md) · [Release checklist](RELEASE.md)
 

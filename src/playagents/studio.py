@@ -88,13 +88,16 @@ def server(studio, port):
                 return self.send_error(403)
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= 1024:
+                maximum = 8192 if self.path == "/imitate" else 1024
+                if not 0 < length <= maximum:
                     raise ValueError("Invalid payload size")
                 payload = json.loads(self.rfile.read(length))
                 if not isinstance(payload, dict):
                     raise TypeError
                 if self.path == "/train":
                     key = studio.start(**payload)
+                elif self.path == "/imitate":
+                    key = studio.teach(**payload)
                 elif self.path == "/extend":
                     key = studio.extend(**payload)
                 elif self.path == "/pause":
@@ -106,7 +109,7 @@ def server(studio, port):
                 self.send(200, json.dumps(key).encode())
             except ValueError as exc:
                 self.send(400, json.dumps(str(exc)).encode())
-            except (TypeError, KeyError):
+            except (TypeError, KeyError, RecursionError, OverflowError):
                 self.send(400, b'"Invalid experiment parameters"')
             except (RuntimeError, OSError):
                 self.send(409, b'"Cannot access this run. Check the Studio folder."')
