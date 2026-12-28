@@ -112,6 +112,9 @@ def compare(envs, updates, seeds):
 def main():
     parser = argparse.ArgumentParser(prog="playagents")
     cmds = parser.add_subparsers(dest="command", required=True)
+    studio = cmds.add_parser("studio", help="Launch local experiment dashboard")
+    studio.add_argument("--port", type=int, default=8765)
+    studio.add_argument("--runs", type=Path, default=Path("runs"))
     playground = cmds.add_parser(
         "playground", help="Train both policies and write a standalone Pursuit demo"
     )
@@ -144,6 +147,14 @@ def main():
     for cmd in (bench, fit, sweep):
         cmd.add_argument("--envs", type=positive, default=4096 if cmd is bench else 128)
     args = parser.parse_args()
+    if args.command == "studio":
+        from .studio import serve
+
+        try:
+            serve(args.runs, args.port)
+        except (OSError, OverflowError) as error:
+            parser.error(str(error))
+        return
     if args.command == "playground":
         from .playground import build
 

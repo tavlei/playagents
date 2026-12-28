@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>PlayAgents · Studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0c1012;
+      color: #f5f6f1;
+      font:
+        15px -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+    }
+    main {
+      max-width: 1370px;
+      margin: auto;
+      padding: 25px 4vw;
+    }
+    header,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding-bottom: 20px;
+      border-bottom: 1px solid #333b3b;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -1px;
+    }
+    h1 i {
+      color: #c2fd64;
+    }
+    small,
+    label,
+    footer {
+      color: #a9b5b3;
+      font:
+        12px Menlo,
+        monospace;
+    }
+    strong {
+      font-size: 24px;
+      letter-spacing: -1px;
+    }
+    section {
+      display: grid;
+      grid-template-columns: 1.85fr minmax(300px, 1fr);
+      gap: 24px;
+      margin: 24px 0;
+    }
+    article,
+    aside {
+      min-width: 0;
+    }
+    article {
+      background: #111b20;
+      border: 1px solid #2c393e;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+    #arena {
+      aspect-ratio: 1.43;
+    }
+    .controls,
+    .top {
+      padding: 16px 20px;
+    }
+    .top {
+      border-bottom: 1px solid #2b3638;
+    }
+    input,
+    button,
+    select {
+      font: inherit;
+      color: white;
+      background: #1c252a;
+      border: 1px solid #374044;
+      padding: 10px;
+      border-radius: 6px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    input[type="number"],
+    aside select {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      font: 15px Arial;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover {
+      filter: brightness(1.2);
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    input[type="range"] {
+      padding: 0;
+      flex: 1;
+      min-width: 65px;
+      accent-color: #c2fd64;
+    }
+    #start {
+      background: #c2fd64;
+      color: #12210a;
+      font-weight: 700;
+      flex: 1;
+    }
+    #status {
+      color: #c2fd64;
+    }
+    h2 {
+      margin: 0 0 15px;
+      font-size: 22px;
+      letter-spacing: -0.6px;
+    }
+    .group {
+      padding: 18px 0;
+      border-top: 1px solid #30383c;
+      margin-top: 16px;
+    }
+    .row label {
+      flex: 1;
+    }
+    .gap {
+      margin: 14px 0;
+    }
+    #graph {
+      aspect-ratio: 3;
+    }
+    footer {
+      line-height: 1.65;
+    }
+    .offline .live {
+      display: none;
+    }
+    output {
+      color: #c2fd64;
+      font:
+        14px Menlo,
+        monospace;
+    }
+    #msg {
+      color: #fbb577;
+    }
+    #title {
+      font-weight: 700;
+    }
+    @media (max-width: 760px) {
+      section {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .top,
+      .controls {
+        padding: 10px;
+      }
+      .row {
+        gap: 7px;
+      }
+      main {
+        padding: 16px 3vw;
+      }
+      header {
+        padding-bottom: 12px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      button,
+      select {
+        padding: 8px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>
+        <i>◢</i> PlayAgents <span style="font-weight: 300">/ Studio</span>
+      </h1>
+      <small id="status">READY</small>
+    </header>
+    <section>
+      <article>
+        <div class="row top">
+          <span id="title">Racing</span
+          ><select aria-label="Circuit" id="track">
+            <option value="0">01 · Ember</option>
+            <option value="1">02 · Marina</option>
+            <option value="2">03 · Ridge</option>
+          </select>
+        </div>
+        <canvas
+          id="arena"
+          width="1144"
+          height="800"
+          aria-label="Replay of trained and random drivers"
+        ></canvas>
+        <div class="controls">
+          <div class="row">
+            <button id="pause">Pause</button
+            ><input
+              aria-label="Tick"
+              type="range"
+              id="tick"
+              min="0"
+              max="128"
+              value="0"
+            /><select id="speed" aria-label="Playback speed">
+              <option value=".5">0.5×</option>
+              <option selected value="1">1×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+          <div class="row gap">
+            <small style="color: #c2fd64">● Current</small
+            ><small style="color: #ff9069">● Random</small
+            ><small style="color: #75cfff" id="ghost">● Comparison</small
+            ><output id="laps"></output>
+          </div>
+        </div>
+      </article>
+      <aside>
+        <form id="settings" class="live">
+          <h2>Training</h2>
+          <label
+            >Environment / policy<select id="algo">
+              <option value="sac">Racing · SAC</option>
+              <option value="ppo">Pursuit · PPO</option>
+              <option value="a2c">Pursuit · A2C</option>
+            </select></label
+          >
+          <div class="row gap">
+            <label
+              >Seed<input
+                id="seed"
+                type="number"
+                min="0"
+                max="999999"
+                value="0"
+                required /></label
+            ><label
+              >Cars / lanes<input
+                id="envs"
+                type="number"
+                min="16"
+                max="512"
+                value="64"
+                required /></label
+            ><label
+              >Blocks<input
+                id="updates"
+                type="number"
+                min="1"
+                max="200"
+                value="40"
+                required
+            /></label>
+          </div>
+          <div class="row">
+            <button id="start">Train agent</button
+            ><button type="button" id="cancel" disabled>Cancel</button>
+          </div>
+        </form>
+        <div id="msg" role="alert"></div>
+        <div class="group">
+          <div class="row">
+            <h2 id="metric">Mean laps</h2>
+            <strong id="value">—</strong>
+          </div>
+          <canvas
+            id="graph"
+            width="720"
+            height="240"
+            aria-label="Learning curve"
+          ></canvas>
+          <div class="row">
+            <small id="summary">Start training to see results</small
+            ><small id="elapsed"></small>
+          </div>
+        </div>
+        <div class="live">
+          <label>Saved runs<select id="runs"></select></label>
+          <div class="gap">
+            <label>Compare with<select id="compare"></select></label>
+          </div>
+        </div>
+      </aside>
+    </section>
+    <footer>
+      <span id="note"
+        >Each block runs 32 ticks per lane. Racing evaluates on 128
+        tracks.</span
+      ><span>Local CPU · PlayAgents</span>
+    </footer>
+  </main>
+  <script>
+    const embedded = __RUN__,
+      token = "__TOKEN__",
+      $ = (x) => document.getElementById(x);
+    let rows = [],
+      current,
+      other,
+      selected = "",
+      playing = true,
+      frame = 0,
+      last = 0,
+      signature = "";
+    const lime = "#c2fd64",
+      ice = "#75cfff";
+    if (embedded) document.body.classList.add("offline");
+    const ctx = $("arena").getContext("2d");
+    function line(c, pts, color, width, dash = []) {
+      if (!pts.length) return;
+      c.beginPath();
+      pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.lineWidth = width;
+      c.strokeStyle = color;
+      c.lineJoin = "round";
+      c.setLineDash(dash);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    function paint() {
+      const c = ctx,
+        t = Number($("track").value),
+        race = current?.replays[t];
+      c.fillStyle = "#101c20";
+      c.fillRect(0, 0, 1144, 800);
+      for (let i = 0; i < 1144; i += 36)
+        for (let j = 0; j < 800; j += 36) {
+          c.fillStyle = "#243136";
+          c.fillRect(i, j, 2, 2);
+        }
+      c.textAlign = "center";
+      c.fillStyle = "#eef4ed";
+      c.font = "bold 30px Arial";
+      if (!race) {
+        c.fillText(
+          current?.game === "pursuit"
+            ? "Waiting for Pursuit replay"
+            : "Waiting for Racing replay",
+          572,
+          400,
+        );
+        return;
+      }
+      if (race.beacon) {
+        const pos = ([x, y]) => [240 + 664 * x, 68 + 664 * y],
+          j = Math.floor(frame / 4);
+        c.strokeStyle = "#40535b";
+        c.strokeRect(240, 68, 664, 664);
+        function disk(point, r, color) {
+          c.fillStyle = color;
+          c.beginPath();
+          c.arc(...pos(point), r, 0, Math.PI * 2);
+          c.fill();
+        }
+        disk(race.beacon[j], 70, "#ffdc5830");
+        disk(race.beacon[j], 14, "#ffdc58");
+        function runner(path, color) {
+          line(c, path.slice(Math.max(0, j - 8), j + 1).map(pos), color, 5);
+          disk(path[j], 17, color);
+        }
+        runner(race.paths[0], "#ff9069");
+        if (other?.replays[t]) runner(other.replays[t].paths[1], ice);
+        runner(race.paths[1], lime);
+        $("tick").value = Math.floor(frame);
+        $("laps").textContent = "Tick " + j + " / 32";
+        return;
+      }
+      const point = ([s, r]) => [
+        572 + Math.cos((s * Math.PI) / 64) * r * 374,
+        400 + Math.sin((s * Math.PI) / 64) * r * 374,
+      ];
+      const road = [...race.track, race.track[0]].map((r, i) => point([i, r]));
+      line(c, road, "#071116", 106);
+      line(c, road, "#75888b", 96);
+      line(c, road, "#d56657", 96, [15, 15]);
+      line(c, road, "#253338", 86);
+      line(c, road, "#6a7b7e", 2, [13, 14]);
+      for (let i = 0; i < 10; i++)
+        for (let j = 0; j < 2; j++) {
+          c.fillStyle = (i + j) % 2 ? "#152027" : "white";
+          c.fillRect(road[0][0] - 40 + 8 * i, 392 + j * 8, 8, 8);
+        }
+      const tick = Math.floor(frame);
+      c.fillStyle = lime;
+      c.font = "bold 55px Arial";
+      c.fillText(String(tick).padStart(3, "0"), 572, 399);
+      c.font = "18px Menlo,monospace";
+      c.fillStyle = "#9ab0b3";
+      c.fillText("TICK / 128", 572, 430);
+      function car(path, color) {
+        const at = (f) => {
+          let i = Math.floor(f),
+            a = point(path[i]),
+            b = point(path[Math.min(i + 1, 128)]);
+          return a.map((v, k) => v + (b[k] - v) * (f - i));
+        };
+        const [x, y] = at(frame),
+          [u, v] = at(Math.min(128, frame + 0.2));
+        c.save();
+        c.globalAlpha = 0.6;
+        line(
+          c,
+          [...path.slice(Math.max(0, tick - 17), tick + 1).map(point), [x, y]],
+          color,
+          5,
+        );
+        c.restore();
+        c.save();
+        c.translate(x, y);
+        c.rotate(Math.atan2(v - y, u - x));
+        c.fillStyle = "#02090b";
+        c.fillRect(-18, -11, 36, 22);
+        c.fillStyle = color;
+        c.fillRect(-16, -9, 32, 18);
+        c.fillStyle = "#162128";
+        c.fillRect(-6, -7, 13, 14);
+        c.fillRect(-15, -11, 4, 22);
+        c.fillStyle = "white";
+        c.fillRect(12, -7, 3, 4);
+        c.fillRect(12, 3, 3, 4);
+        c.restore();
+      }
+      car(race.paths[0], "#ff9069");
+      if (other?.replays[t]) car(other.replays[t].paths[1], ice);
+      car(race.paths[1], lime);
+      $("laps").textContent =
+        (race.paths[1][tick][0] / 128).toFixed(2) + " laps";
+      $("tick").value = tick;
+    }
+    function graph() {
+      const c = $("graph").getContext("2d");
+      c.clearRect(0, 0, 720, 240);
+      const data = [current, other].filter(Boolean),
+        max = Math.max(1, ...data.map((r) => r.updates * r.envs * 32));
+      const limit = current?.game === "pursuit" ? 1 : 2;
+      for (let i = 0; i < 5; i++) {
+        line(
+          c,
+          [
+            [60, 14 + 48 * i],
+            [714, 14 + 48 * i],
+          ],
+          "#324247",
+          2,
+        );
+        c.fillStyle = "#9eafb0";
+        c.font = "18px monospace";
+        c.fillText((limit - (i * limit) / 4).toFixed(2), 0, 20 + i * 48);
+      }
+      data.forEach((r, i) => {
+        const pts = r.curve.map(([x, y]) => [
+          60 + (650 * x) / max,
+          206 - (y * 192) / limit,
+        ]);
+        line(c, pts, i ? ice : lime, 5);
+        if (pts.length) {
+          c.fillStyle = i ? ice : lime;
+          c.beginPath();
+          c.arc(...pts.at(-1), 7, 0, 7);
+          c.fill();
+        }
+      });
+    }
+    function refresh() {
+      current = rows.find((r) => r.id === selected) || rows.at(-1);
+      if (current) selected = current.id;
+      const active = rows.some((r) => r.status === "training");
+      $("start").disabled = active;
+      $("cancel").disabled = !active;
+      const name = (r) =>
+        r.algo.toUpperCase() + " · seed " + r.seed + " · " + r.id.slice(0, 6);
+      const sig = rows.map((r) => r.id).join() + selected;
+      if (sig !== signature) {
+        signature = sig;
+        const old = $("compare").value;
+        $("runs").replaceChildren(
+          ...rows
+            .slice()
+            .reverse()
+            .map((r) => new Option(name(r), r.id)),
+        );
+        $("runs").value = selected;
+        const options = rows.filter(
+          (r) => r !== current && r.game === current?.game,
+        );
+        $("compare").replaceChildren(
+          new Option("None", ""),
+          ...options.map((r) => new Option(name(r), r.id)),
+        );
+        if (options.some((r) => r.id === old)) $("compare").value = old;
+      }
+      other = rows.find((r) => r.id === $("compare").value);
+      $("ghost").hidden = !other;
+      if (current) {
+        const last = current.curve.at(-1);
+        $("status").textContent = current.status.toUpperCase();
+        $("value").textContent = last ? last[1].toFixed(3) : "—";
+        $("title").textContent = name(current);
+        $("metric").textContent =
+          current.game === "pursuit" ? "Tracking rate" : "Mean laps";
+        $("summary").textContent =
+          (last?.[0] || 0).toLocaleString() +
+          " / " +
+          (current.envs * current.updates * 32).toLocaleString() +
+          " steps";
+        $("elapsed").textContent = (current.seconds || 0) + " s";
+        if (!current.replays[+$("track").value]) $("track").value = 0;
+        $("track").disabled = current.replays.length < 2;
+        $("laps").textContent = "";
+      }
+      graph();
+      paint();
+    }
+    async function poll() {
+      try {
+        const res = await fetch("/runs");
+        if (!res.ok) throw Error();
+        rows = await res.json();
+        refresh();
+      } catch {
+        $("status").textContent = "DISCONNECTED";
+      }
+    }
+    async function send(path, body) {
+      const r = await fetch(path, {
+        method: "POST",
+        headers: { "X-Studio": token, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!r.ok) throw Error("Could not start. Refresh and check inputs.");
+      return r.json();
+    }
+    $("settings").onsubmit = async (e) => {
+      e.preventDefault();
+      $("msg").textContent = "";
+      try {
+        selected = await send("/train", {
+          seed: +$("seed").value,
+          envs: +$("envs").value,
+          updates: +$("updates").value,
+          algo: $("algo").value,
+        });
+        frame = 0;
+        await poll();
+      } catch (err) {
+        $("msg").textContent = err.message;
+      }
+    };
+    $("cancel").onclick = () => send("/cancel", {}).then(poll);
+    $("runs").onchange = (e) => {
+      selected = e.target.value;
+      refresh();
+    };
+    $("compare").onchange = refresh;
+    $("track").onchange = () => {
+      frame = 0;
+      paint();
+    };
+    function play(b) {
+      playing = b;
+      $("pause").textContent = b ? "Pause" : "Play";
+    }
+    $("pause").onclick = () => play(!playing);
+    $("tick").oninput = (e) => {
+      play(false);
+      frame = +e.target.value;
+      paint();
+    };
+    function animate(now) {
+      if (playing && current?.replays.length) {
+        frame =
+          (frame +
+            Math.min(now - last, 100) * 0.019 * Number($("speed").value)) %
+          128;
+        paint();
+      }
+      last = now;
+      requestAnimationFrame(animate);
+    }
+    if (embedded) {
+      rows = [embedded];
+      refresh();
+    } else {
+      poll();
+      setInterval(poll, 600);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</html>

@@ -19,3 +19,4 @@ dist/
 /examples/CatchHost/obj/
 !/unity/README.md
 !/unity/Basic.md
+/runs/
