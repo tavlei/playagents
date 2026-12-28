@@ -47,6 +47,9 @@ const fmt = (g, value) =>
         : value.toFixed(3);
 const count = (n) => n.toLocaleString("en-US");
 const fileNames = {
+  "drive-ember.json": "Ember drive",
+  "drive-marina.json": "Marina drive",
+  "drive-ridge.json": "Ridge drive",
   "actor.pt": "PyTorch",
   "actor.onnx": "ONNX",
   "training.ckpt": "Checkpoint",
@@ -60,6 +63,7 @@ let rows = [],
   current,
   other,
   selected = "",
+  lastViewed = "",
   activeRun,
   playing = !matchMedia("(prefers-reduced-motion: reduce)").matches,
   frame = 0,
@@ -193,7 +197,8 @@ function refresh() {
   const sig = rows.map((r) => r.id + r.status).join() + selected;
   if (sig !== signature) {
     signature = sig;
-    const old = $("compare").value;
+    const old = lastViewed === selected ? $("compare").value : null;
+    lastViewed = selected;
     $("runs").replaceChildren(
       ...rows
         .slice()
@@ -210,7 +215,8 @@ function refresh() {
     );
     $("compare").disabled = !options.length;
     const fallback = current.parent || "";
-    if (options.some((r) => r.id === old)) $("compare").value = old;
+    if (old === "") $("compare").value = "";
+    else if (options.some((r) => r.id === old)) $("compare").value = old;
     else if (options.some((r) => r.id === fallback))
       $("compare").value = fallback;
     $("track").replaceChildren(
@@ -219,7 +225,10 @@ function refresh() {
         : ["Scenario 1", "Scenario 2", "Scenario 3"]
       ).map((s, i) => new Option(s, String(i))),
     );
-    const missing = Math.max(1, current.updates - (current.saved_updates || 0));
+    const missing = Math.max(
+      1,
+      (current.updates || 0) - (current.saved_updates || 0),
+    );
     $("extra").value = ["interrupted", "paused", "cancelled"].includes(
       current.status,
     )
@@ -232,7 +241,9 @@ function refresh() {
   $("jump").hidden = !activeRun || activeRun === current;
   $("start").disabled = busy || !!activeRun;
   $("start").hidden = current === activeRun;
-  $("cancel").hidden = $("hold").hidden = current !== activeRun;
+  $("cancel").hidden = current !== activeRun;
+  $("hold").hidden = current !== activeRun || current.algo === "bc";
+  $("teach").disabled = busy || !!activeRun;
   $("cancel").disabled = $("hold").disabled = busy;
   $("resume").disabled = busy || !!activeRun;
   $("status").dataset.phase = current.status;
@@ -241,24 +252,39 @@ function refresh() {
       ? "Sample"
       : current.status[0].toUpperCase() + current.status.slice(1);
   $("title").textContent = g.title;
-  $("details").textContent = [
-    current.algo.toUpperCase(),
-    "Seed " + current.seed,
-    current.envs + " " + g.unit.toLowerCase(),
-    current.id === "sample" ? "Recorded run" : "Run " + current.id.slice(0, 8),
-  ].join("  ·  ");
+  const cloned = current.algo === "bc";
+  $("details").textContent = cloned
+    ? [
+        "Behavior cloning",
+        "Seed " + current.seed,
+        count(current.examples) + " examples",
+        current.epochs + " epochs",
+      ].join("  ·  ")
+    : [
+        current.algo.toUpperCase(),
+        "Seed " + current.seed,
+        current.envs + " " + g.unit.toLowerCase(),
+        current.id === "sample"
+          ? "Recorded run"
+          : "Run " + current.id.slice(0, 8),
+      ].join("  ·  ");
   $("metric").textContent = g.metric;
   $("metricNote").textContent = g.detail;
   $("value").textContent = fmt(current.game, score(current));
   $("delta").textContent = other ? "vs " + fmt(other.game, score(other)) : "";
   const done = current.curve.at(-1)?.[0] || 0,
-    goal = current.envs * 32 * current.updates;
-  $("summary").textContent = count(done) + " / " + count(goal) + " steps";
+    goal = cloned
+      ? current.examples * current.epochs
+      : current.envs * 32 * current.updates;
+  $("summary").textContent =
+    count(done) + " / " + count(goal) + (cloned ? " examples seen" : " steps");
   $("progress").value = done / goal;
   $("elapsed").textContent = (current.seconds ?? 0).toFixed(2) + " s";
   if (!trace()) $("track").value = 0;
   $("track").disabled = current.replays.length < 2;
-  $("note").textContent = g.note;
+  $("note").textContent = cloned
+    ? "The agent learned from steering and throttle examples. Test its score on 128 tracks."
+    : g.note;
   $("files").replaceChildren();
   const files = current.files || [],
     saved = current.saved_updates;
@@ -275,19 +301,24 @@ function refresh() {
   $("fileHint").textContent = saved ? "Block " + saved : "";
   if (!$("files").children.length) {
     const p = document.createElement("p");
-    p.textContent = ongoing
-      ? "Checkpoints are saved every four blocks. Pause to download."
-      : "Train a new agent to save its files.";
+    p.textContent =
+      cloned && ongoing
+        ? "Learning from recorded drives…"
+        : ongoing
+          ? "Checkpoints are saved every four blocks. Pause to download."
+          : "Train a new agent to save its files.";
     $("files").append(p);
   }
   const canResume = !ongoing && files.includes("training.ckpt");
   $("extraActions").hidden = !canResume;
   $("from").textContent = canResume && saved ? "From block " + saved : "";
-  $("extendHint").textContent = canResume
-    ? "Creates a new run and keeps this one."
-    : ongoing
-      ? "Pause to keep training state."
-      : "Requires a run with a training checkpoint.";
+  $("extendHint").textContent = cloned
+    ? "Race again to collect another drive for a new model."
+    : canResume
+      ? "Creates a new run and keeps this one."
+      : ongoing
+        ? "Pause to keep training state."
+        : "Requires a run with a training checkpoint.";
   if (current.error || current.warning)
     message(current.error || current.warning);
   graph();

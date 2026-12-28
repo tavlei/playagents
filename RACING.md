@@ -35,7 +35,7 @@ Launch `uv run --locked playagents studio` and select a Racing evaluation. Choos
 
 The winner travels farther in 128 ticks. The browser advances eight ticks per second. This gives a 16-second run. The result depends on distance, while the SAC reward also accounts for lateral error and steering. Both cars use the same track and initial radius. A frozen recording keeps the rival stable if training continues.
 
-After the finish, **Save driving data** downloads a local JSON file with the track, starting radius and all 128 steering and throttle pairs. The recorded drive stays in the browser until downloaded. Use **Run files → Replay** in a completed Studio run to get an HTML file with the race included. It works offline.
+After the finish, **Save driving data** downloads a local JSON file with the track, starting radius and all 128 steering and throttle pairs. Choose [Train on my best drive](IMITATION.md) in the live Studio to learn from your controls. The recording stays in the browser until downloaded or submitted for local training. Use **Run files → Replay** in a completed Studio run to get an HTML file with the race included. It works offline.
 
 ## Native benchmark
 

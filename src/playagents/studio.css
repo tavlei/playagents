@@ -931,3 +931,14 @@ kbd {
     padding: 6px;
   }
 }
+
+#teach {
+  min-height: 48px;
+  flex: 1;
+  max-width: 420px;
+}
+@media (max-width: 780px) {
+  #teach {
+    max-width: none;
+  }
+}

@@ -1,4 +1,4 @@
-// Race a frozen evaluation trace. No network access, model weights or RNG.
+// Race a frozen trajectory. Only an explicit training request sends controls to Studio.
 (() => {
   const dialog = $("duel"),
     c = $("cockpit").getContext("2d");
@@ -15,6 +15,7 @@
     taps = new Set(),
     best = new Map();
   const interval = 125;
+  let bestFor;
   let record,
     stage,
     scene,
@@ -33,6 +34,11 @@
     $("freeze").hidden = !$("racePanel").hidden;
     $("nextTrack").hidden = state !== "finished" || record.replays.length < 2;
     $("recording").hidden = state !== "finished";
+    const canTeach =
+      !embedded && state === "finished" && record.status !== "training";
+    $("teach").hidden = !canTeach;
+    $("pedals").hidden = canTeach;
+    $("teach").disabled = busy || !!activeRun;
     for (const b of buttons) b.disabled = $("freeze").hidden;
   };
   function hint(tag, title, detail, button) {
@@ -133,7 +139,11 @@
     clock = 0;
     setMode("ready");
     $("duelTrack").textContent =
-      $("track").options[index].textContent + " · SAC · Seed " + record.seed;
+      $("track").options[index].textContent +
+      " · " +
+      record.algo.toUpperCase() +
+      " · Seed " +
+      record.seed;
     hint(
       "TIME TRIAL  /  16 SEC",
       "Beat the agent",
@@ -147,11 +157,16 @@
     setMode("finished");
     const target = actor[128][0],
       diff = player.progress - target;
-    const high = Math.max(
-      best.get(scene.track.join(",")) || 0,
-      player.progress,
-    );
-    best.set(scene.track.join(","), high);
+    if (!best.has(stage) || player.progress > best.get(stage).distance) {
+      best.set(stage, { distance: player.progress, actions: commands });
+    }
+    const high = best.get(stage).distance;
+    $("teach").textContent =
+      best.size === 1
+        ? "Train on my best drive"
+        : "Train on " + best.size + " best drives";
+    $("teach").title =
+      "Use the farthest drive from each track in this session.";
     hint(
       "FINISH  /  " + laps(high) + " BEST",
       Math.abs(diff) < 0.00001
@@ -226,8 +241,22 @@
   }
   $("challenge").onclick = () => {
     record = current;
+    if (bestFor !== record.id) {
+      best.clear();
+      bestFor = record.id;
+    }
     dialog.showModal();
     prepare(trackIndex());
+  };
+  $("teach").onclick = () => {
+    if (embedded || busy || activeRun || !best.size || mode() !== "finished")
+      return;
+    const payload = {
+      key: record.id,
+      drives: [...best].map(([index, d]) => ({ index, actions: d.actions })),
+    };
+    dialog.close();
+    submit("/imitate", payload);
   };
   $("ignite").onclick = start;
   $("freeze").onclick = freeze;
