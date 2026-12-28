@@ -54,6 +54,33 @@ def replay(game, model, output):
     return {**result, "matched_actions": matched}
 
 
+def open_player(args, scene):
+    digest = hashlib.sha256(args.api_wheel.read_bytes()).hexdigest()
+    if digest != "fbb7e54c6327a53f0b7dd615de49414af496e5f766ccc10f175d3731b32bb985":
+        raise ValueError("expected the official mlagents-envs 1.1.0 wheel")
+    sys.path.insert(0, str(args.api_wheel.resolve()))
+    from mlagents_envs.environment import ActionTuple, UnityEnvironment
+    from mlagents_envs.side_channel.engine_configuration_channel import (
+        EngineConfigurationChannel,
+    )
+
+    torch.set_num_threads(1)
+    channel = EngineConfigurationChannel()
+    channel.set_configuration_parameters(time_scale=50)
+    env = UnityEnvironment(
+        args.player,
+        seed=args.seed,
+        no_graphics=True,
+        timeout_wait=30,
+        additional_args=[
+            "--mlagents-scene-name",
+            f"Assets/ML-Agents/Examples/{scene}/Scenes/{scene}.unity",
+        ],
+        side_channels=[channel],
+    )
+    return env, ActionTuple
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("player")
@@ -79,14 +106,7 @@ def main():
     ]
     if len(paths) != len(set(paths)) or (args.onnx and args.onnx.suffix != ".onnx"):
         parser.error("choose distinct files and an .onnx model path")
-    digest = hashlib.sha256(args.api_wheel.read_bytes()).hexdigest()
-    if digest != "fbb7e54c6327a53f0b7dd615de49414af496e5f766ccc10f175d3731b32bb985":
-        parser.error("expected the official mlagents-envs 1.1.0 wheel")
-    sys.path.insert(0, str(args.api_wheel.resolve()))
-    from mlagents_envs.environment import ActionTuple, UnityEnvironment
-    from mlagents_envs.side_channel.engine_configuration_channel import (
-        EngineConfigurationChannel,
-    )
+    env, ActionTuple = open_player(args, "Basic")
     from mlagents_envs.timers import get_timer_root
 
     def exchange_clock():
@@ -95,20 +115,6 @@ def main():
             return 0.0
         return step.children["communicator.exchange"].total
 
-    torch.set_num_threads(1)
-    channel = EngineConfigurationChannel()
-    channel.set_configuration_parameters(time_scale=50)
-    env = UnityEnvironment(
-        args.player,
-        seed=args.seed,
-        no_graphics=True,
-        timeout_wait=30,
-        additional_args=[
-            "--mlagents-scene-name",
-            "Assets/ML-Agents/Examples/Basic/Scenes/Basic.unity",
-        ],
-        side_channels=[channel],
-    )
     try:
         game = Basic(env, ActionTuple, exchange_clock=exchange_clock)
         rng = np.random.default_rng(args.seed)

@@ -88,12 +88,17 @@ def train(
             )
         begin = perf_counter()
         obs2, r, d = game.step(action.numpy())
+        replay_obs = obs2
+        if hasattr(game, "truncated") and game.truncated.any():
+            replay_obs = obs2.copy()
+            replay_obs[game.truncated] = game.final_obs[game.truncated]
+            d = d & ~game.truncated
         end = perf_counter()
         replay[(torch.arange(n) + t * n) % capacity] = torch.cat(
             (
                 torch.from_numpy(obs),
                 action,
-                torch.from_numpy(obs2),
+                torch.from_numpy(replay_obs),
                 torch.from_numpy(r[:, None]),
                 torch.from_numpy(d[:, None]),
             ),

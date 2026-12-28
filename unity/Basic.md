@@ -74,3 +74,15 @@ The adapter samples the ML-Agents 1.1.0 cumulative timer for `UnityEnvironment.s
 [Run 1](../benchmarks/basic-exchanges-1.json) and [run 2](../benchmarks/basic-exchanges-2.json) repeated the same seeds on Apple M5 with the Intel macOS player under Rosetta. Each trained for 3,840 decisions and reproduced the same selected policy score of 0.930. The denominator includes policy sampling, rollout bookkeeping, optimization and all environment steps. Exchange times are already included in the simulation phase. Do not add them again.
 
 The timer combines transport and waiting for Unity. It cannot isolate engine physics or pure network latency. Short episodes amplify the relative cost of getting a fresh decision. Profile episode turnover in the player before considering a native backend.
+
+## Continuous control in 3DBall
+
+With the same player and wheel, run the second scene separately.
+
+```sh
+uv run --locked --with grpcio==1.86.1 --with protobuf==3.20.3 --with onnx==1.17.0 python examples/train_ball.py dist/basic/Startup/Startup.app --api-wheel dist/basic/api.whl --output dist/ball --report dist/ball.json
+```
+
+The adapter assumes synchronized platforms with stable IDs, eight vector observations and two continuous actions. It reorders controls when the decision order changes and collects terminal-only exchanges before the next full batch. Interrupted platforms bootstrap from their final observations. The adapter rejects partial decision batches.
+
+The [Apple M5 smoke run](../benchmarks/ball-m5.json) used seed 0, 12 platforms and 4,096 decisions per platform. Across 256 evaluation ticks per policy, the random policy dropped 144 balls in total. SAC and external ONNX Runtime each dropped zero. These are separate episodes. The script checks ONNX outputs against the PyTorch actor on each ONNX step. This single run verifies integration with the prebuilt player. It does not test native inference in the editor.
