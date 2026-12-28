@@ -64,6 +64,8 @@ let rows = [],
   other,
   selected = "",
   lastViewed = "",
+  pendingId = "",
+  polling = false,
   activeRun,
   playing = !matchMedia("(prefers-reduced-motion: reduce)").matches,
   frame = 0,
@@ -189,6 +191,11 @@ function graph(hover = null) {
   $("readout").textContent = tips.reverse().join(" / ");
 }
 function refresh() {
+  if (pendingId && rows.some((row) => row.id === pendingId)) {
+    selected = pendingId;
+    pendingId = "";
+    frame = 0;
+  }
   current = rows.find((r) => r.id === selected) || rows.at(-1);
   if (!current) return;
   selected = current.id;
@@ -329,13 +336,18 @@ function message(text = "") {
   $("msg").hidden = !text;
 }
 function choose(id) {
+  pendingId = "";
   selected = id;
   frame = 0;
   message();
   refresh();
 }
-async function poll() {
+async function poll(force = false) {
+  // A slow server may take longer than the refresh interval. Never let a
+  // background poll supersede the response that selects a newly created run.
+  if (!force && (busy || polling)) return;
   const ticket = ++request;
+  polling = true;
   try {
     const r = await fetch("/runs", {
       headers: etag ? { "If-None-Match": etag } : {},
@@ -357,8 +369,11 @@ async function poll() {
     $("connection").textContent = "Connected";
     $("connection").className = "";
   } catch {
+    if (ticket !== request) return;
     $("connection").textContent = "Disconnected";
     $("connection").className = "lost";
+  } finally {
+    if (ticket === request) polling = false;
   }
 }
 async function submit(path, body) {
@@ -375,11 +390,8 @@ async function submit(path, body) {
     if (res.status === 403) throw Error("Studio restarted. Reload this page.");
     const reply = await res.json();
     if (!res.ok) throw Error(reply);
-    if (reply) {
-      selected = reply;
-      frame = 0;
-    }
-    await poll();
+    if (reply) pendingId = reply;
+    await poll(true);
   } catch (e) {
     message(e.message);
   } finally {

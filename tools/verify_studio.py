@@ -19,6 +19,22 @@ def exercise(page, url, folder):
         lambda res: errors.append(str(res.status)) if res.status >= 400 else None,
     )
     page.set_default_timeout(60000)
+    # Two replies taking longer than the poll period used to select the old
+    # sample after a successful request. Keep the real network and delay
+    # delivery in the browser to make the ordering reproducible.
+    page.add_init_script("""
+    const fetchOriginal = window.fetch.bind(window);
+    let delayed = 0;
+    window.fetch = async (path, options) => {
+      const response = await fetchOriginal(path, options);
+      if (path === "/imitate") delayed = 2;
+      if (path === "/runs" && delayed > 0) {
+        delayed--;
+        await new Promise(resolve => setTimeout(resolve, 860));
+      }
+      return response;
+    };
+    """)
     page.goto(url)
     page.wait_for_selector("#runs option", state="attached")
     page.wait_for_function(
@@ -57,8 +73,12 @@ def exercise(page, url, folder):
     page.tap('[data-drive="out"]')
     page.wait_for_selector('#duel[data-state="finished"]')
     page.screenshot(path=folder / "finish.png")
-    page.click("#teach")
-    page.wait_for_function("document.querySelector('#runs').value!=='sample'")
+    with page.expect_response("**/imitate") as request:
+        page.click("#teach")
+    assert request.value.ok, request.value.text()
+    page.wait_for_function(
+        "id=>document.querySelector('#runs').value===id", arg=request.value.json()
+    )
     state("complete")
     assert page.locator("#compare").input_value() == "sample"
     assert page.locator("#details").inner_text().startswith("Behavior cloning")
