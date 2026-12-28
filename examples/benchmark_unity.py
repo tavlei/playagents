@@ -41,7 +41,7 @@ def trial(player, scene, *options):
     if scene == "WallJump":
         cmd.append("--shared")
     result = json.loads(subprocess.check_output(cmd, text=True))
-    for key in ("player", "logs", "save", "load", "onnx"):
+    for key in ("player", "logs", "save", "load", "onnx", "csharp"):
         result.pop(key)
     return result
 

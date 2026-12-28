@@ -21,3 +21,6 @@ dist/
 !/unity/Basic.md
 /runs/
 *.ckpt
+
+/examples/PolicyHost/bin/
+/examples/PolicyHost/obj/

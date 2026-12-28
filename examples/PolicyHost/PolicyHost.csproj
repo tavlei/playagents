@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
+    <OutputType Condition="'$(TargetFramework)' == 'net10.0'">Exe</OutputType>
+    <LangVersion>7.3</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ActorSource Condition="'$(ActorSource)' == ''">../../src/playagents/PortableActor.cs</ActorSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ActorSource)" Link="PortableActor.cs" />
+    <Compile Include="Program.cs" Condition="'$(TargetFramework)' == 'net10.0'" />
+  </ItemGroup>
+</Project>

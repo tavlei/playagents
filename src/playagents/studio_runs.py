@@ -15,6 +15,7 @@ from .checkpoints import atomic_file, checkpoint_info
 from .drives import replay_drive
 from .export import export_onnx
 from .imitation import imitate
+from .portable import export_csharp
 from .replays import METRICS, RENDERS, SCENARIOS
 
 LOG = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ FILES = (
     *DRIVES,
     "actor.pt",
     "actor.onnx",
+    "csharp.zip",
     "training.ckpt",
     "run.json",
     "race.html",
@@ -428,6 +430,7 @@ class Studio:
             if self.cancel.is_set():
                 raise Cancelled
             api.save(model, directory / "actor.pt")
+            export_csharp(model, api.GAMES[game], directory / "csharp.zip")
             if find_spec("onnx") is not None:
                 try:
                     export_onnx(model, api.GAMES[game], directory / "actor.onnx")
