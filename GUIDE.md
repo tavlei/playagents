@@ -2,11 +2,13 @@
 
 ## Studio
 
-From the checkout run `uv run --locked playagents studio` and visit the loopback address it prints. Studio starts with a recorded SAC run. Train another seed, then select a saved run for a matched overlay. The lime trace is the selected policy, blue the comparison and orange a random baseline. Use the slider to scrub, the track menu to change scenes and the speed menu to slow the replay. Pursuit shows a moving target instead of a road.
+From the checkout run `uv run --locked playagents studio` and visit the loopback address it prints. Studio includes a recorded SAC run. Choose Racing, Catch, Pursuit or Formation, then select an algorithm. Train another seed, then choose a saved run from the same game for a matched overlay. The lime trace is the selected policy, blue the comparison and orange a random baseline. Use the slider to scrub, the track menu to change scenes and the speed menu to slow the replay. Pursuit shows a moving target instead of a road.
 
-The dashboard updates after each four blocks and the final block. One block is 32 ticks per lane. Each preview reruns the current policy on a fixed scenario, so these are evaluation replays rather than live training trajectories. Performance curves use 128 fixed Racing circuits or 512 Pursuit episodes. Evaluation and rendering add wall time. For throughput use the standalone benchmarks.
+The dashboard updates after each four blocks and the final block. One block is 32 ticks per lane. Each preview reruns the current policy on a fixed scenario, so these are evaluation replays rather than live training trajectories. Performance curves use 128 fixed Racing circuits or 512 Pursuit episodes. Formation evaluates 512 teams. Catch checks all 81 starts. Evaluation and rendering add wall time. For throughput use the standalone benchmarks.
 
-Studio serializes training jobs, runs on CPU and listens only on 127.0.0.1. Keep it on a trusted personal machine. Do not expose it via a reverse proxy. Use `--port 8766` if needed. Completed runs live in `runs/<id>/` under the working directory or a directory selected with `--runs`. Each has actor weights, JSON metrics and a portable offline replay. The latest 20 records load on startup. Stop with Ctrl+C. Cancellation takes effect at a training callback. Interrupted runs do not resume. Avoid sharing a run directory between servers.
+Studio serializes training jobs, runs on CPU and listens only on 127.0.0.1. Keep it on a trusted personal machine. Do not expose it via a reverse proxy. Use `--port 8766` if needed. Completed runs live in `runs/<id>/` under the working directory or a directory selected with `--runs`. Each completed run has actor weights, a training checkpoint, JSON metrics and a portable offline replay. With ONNX installed, Studio also writes an ONNX actor. Launch with `uv run --locked --extra export playagents studio` to enable it. Download artifacts from Run files. The latest 20 valid records and the sample load on startup. Earlier files remain on disk.
+
+**Pause playback** stops the replay only. **Pause training** waits for a checkpoint, typically up to four blocks. **Continue as new run** creates a copy starting from that state and runs the number of extra blocks requested. The original is kept for comparison. A fork includes the parent curve, while elapsed seconds refer to the new segment. **Cancel** stops at the next callback, keeping any committed checkpoint. Ctrl+C requests a pause before closing Studio. After a crash reopen the same directory and continue any run that reached a checkpoint. Runs made in RC1 still replay, but their actor files lack optimizer state. Avoid sharing a run directory between servers.
 
 ## Python and command line
 
@@ -67,3 +69,6 @@ For a custom game, implement the [batch interface](src/playagents/game.py). Emit
 ## Testing and contribution
 
 Use Python 3.11–3.13 and uv. Run `uv sync --locked --extra export`, then use `uv run --locked --extra export` with `ruff check`, `ruff format --check` and `pytest -q`. Rust parity uses rustc, browser action checks use Node, and the C# tests require .NET 10. Missing optional toolchains can skip those checks. The Unity integration runs are separate. For new algorithms include a seed list, held-out metrics, transitions and timings. Avoid checking in model weights, local runs, environment binaries or access credentials.
+
+
+With Chrome installed, run `uv run --locked --extra export --with playwright==1.66.1 python tools/verify_studio.py` to exercise the real UI against a temporary server. Add `--output dist/verification` to retain screenshots and downloaded files.

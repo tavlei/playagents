@@ -9,10 +9,10 @@ Train game agents on a laptop. Compare PPO, A2C and SAC across four batched game
 ```sh
 git clone https://github.com/tavlei/playagents.git
 cd playagents
-uv run --locked playagents studio
+uv run --locked --extra export playagents studio
 ```
 
-Open [Studio](http://127.0.0.1:8765/) and click **Train agent**. Compare your run with the sample. The dashboard and training run locally. A normal installation uses Python and PyTorch. Rust and Unity are optional.
+Open [Studio](http://127.0.0.1:8765/) and click **Train agent**. Pause training to save a checkpoint, continue it as a new experiment, or compare a completed run with the sample. Download the actor, ONNX graph, training state, report and offline replay from **Run files**. The dashboard and training run locally. A normal installation uses Python and PyTorch. Rust and Unity are optional.
 
 [Developer guide and migration](GUIDE.md) · [Racing and Rust measurements](RACING.md) · [Unity Basic and 3DBall](unity/Basic.md) · [Release checklist](RELEASE.md)
 
@@ -96,7 +96,7 @@ obs, rewards, done = game.step(agent.act(obs))
 
 Replace Catch with any implementation of [Game](src/playagents/game.py). Set size, features and actions. Return fresh float32 observations shaped (size, features) from reset. Accept one discrete action per lane. Return fresh arrays for next observations, float32 rewards and boolean terminal flags from step. Reset terminal lanes immediately. PPO retains references during collection. Time-limit truncation requires separate bootstrapping and is currently unsupported.
 
-The CLI defaults to Catch for train, eval and bench. Pass the same game to train and eval. Checkpoints contain policy weights for inference only. CPU training uses one Torch thread. No game engine or GPU required.
+The CLI defaults to Catch for train, eval and bench. Pass the same game to train and eval. Use `--save` for inference weights or `--checkpoint` for [resumable training](GUIDE.md#interrupt-and-continue-training). CPU training uses one Torch thread. No game engine or GPU required.
 
 ## Catch reference measurements
 
