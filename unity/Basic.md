@@ -31,3 +31,26 @@ Each seed ran 20 PPO updates of 64 decisions. A separate random baseline and gre
 Seed 2 reached low-return episodes consistently. The experiment demonstrates transport and training with the player, with substantial variance at this budget. It does not verify Editor inference or other scenes. CI tests recorded transition patterns with synthetic inputs. Running the player is a separate local integration check.
 
 The adapter requires one 20-element vector and one three-way discrete action. It rejects active masks, interrupted episodes and unexpected agent changes. Basic may send a terminal reward one exchange before a fresh decision. The adapter preserves the reward and advances once without another action to collect that observation.
+
+## Select a policy and drive the Unity player with ONNX
+
+Use the same local files as above. This example pins ONNX 1.17 for compatibility with the older protobuf runtime used by the environment client. Run from the project checkout with the default development dependencies (including ONNX Runtime).
+
+```sh
+uv run --locked --with grpcio==1.86.1 --with protobuf==3.20.3 --with onnx==1.17.0 python examples/train_basic.py dist/basic/Startup/Startup.app --api-wheel dist/basic/api.whl --seed 2 --updates 20 --restarts 3 --report dist/basic/selected.json --save dist/basic/selected.pt --onnx dist/basic/selected.onnx
+```
+
+The restart count includes the first candidate and defaults to one. Each candidate starts a fresh policy and optimizer with the next seed. The Unity process stays open with the original player seed. Candidates see successive episodes. The highest mean return across ten completed validation episodes wins, with the first candidate winning ties. Incomplete candidates are excluded. The selected policy plays ten fresh evaluation episodes.
+
+With `--onnx`, the script exports the selected actor and opens it with ONNX Runtime on the Python side. The exported model supplies actions for ten additional episodes in the actual Unity player. Each action must agree with the PyTorch policy on the same observation. No weights are imported into Sentis or attached to Behavior Parameters.
+
+### Equal training decisions on seed 2
+
+For the control use `--updates 60 --restarts 1` and separate output paths. Each run used 3,840 training decisions. The restart run also spent 20 extra episodes on validation. [Full results and timings](../benchmarks/basic-restarts-m5.json) exclude evaluation from training loop times.
+
+| Recipe | Validation means | Selected seed | PyTorch return | ONNX return | Matched ONNX actions |
+| --- | --- | ---: | ---: | ---: | ---: |
+| One long run | 0.071 | 2 | 0.070 | 0.070 | 30/30 |
+| Three short runs | 0.071, 0.935, 0.071 | 3 | 0.930 | 0.930 | 70/70 |
+
+This comparison deliberately revisits a weak seed. Two of the three short runs still found the lower reward. The result supports keeping multiple candidates for this example and does not establish a general benefit across games or seeds.
