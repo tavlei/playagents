@@ -85,6 +85,7 @@ const label = (r) =>
 function paint() {
   const data = trace(),
     rival = other?.replays?.[trackIndex()];
+  $("challenge").hidden = current?.game !== "racing" || !data;
   $("waiting").hidden = !!data;
   $("ghost").hidden = !rival;
   $("tick").max = limit();
@@ -434,6 +435,7 @@ $("tick").oninput = (e) => {
 };
 window.onkeydown = (e) => {
   if (
+    $("duel").open ||
     e.target.matches("input,button,select,a") ||
     e.ctrlKey ||
     e.metaKey ||
@@ -450,7 +452,7 @@ window.onkeydown = (e) => {
   }
 };
 function animate(now) {
-  if (playing && trace()) {
+  if (playing && !$("duel").open && trace()) {
     const duration = limit() + games[current.game].rate * 0.45;
     const next =
       frame +

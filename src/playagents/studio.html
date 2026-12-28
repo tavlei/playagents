@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <title>PlayAgents Studio</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c7f76a' d='M1 25 15 2h9L10 25zM14 25 24 9l6 16z'/%3E%3C/svg%3E">
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c7f76a' d='M1 25 15 2h9L10 25zM14 25 24 9l6 16z'/%3E%3C/svg%3E"
+    />
     <style>
       __STYLES__
     </style>
@@ -103,6 +106,20 @@
               ><i class="dot blue"></i>Comparison <b id="ghostScore"></b
             ></span>
             <span><i class="dot orange"></i>Random <b id="baseline"></b></span>
+            <button id="challenge" aria-haspopup="dialog" hidden>
+              <svg
+                viewBox="0 0 24 18"
+                width="22"
+                height="17"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 1h4v4H2zm8 0h4v4h-4zm8 0h4v4h-4zM6 5h4v4H6zm8 0h4v4h-4zm-12 4h4v4H2zm8 0h4v4h-4zm8 0h4v4h-4zM6 13h4v4H6zm8 0h4v4h-4z"
+                />
+              </svg>
+              Race the agent
+            </button>
           </div>
         </div>
         <aside>
@@ -224,6 +241,93 @@
       </section>
       <footer><span id="note"></span><span>PlayAgents · CPU</span></footer>
     </main>
+    <dialog id="duel" aria-labelledby="duelTitle">
+      <div class="duel-top">
+        <div class="duel-id">
+          <svg
+            width="26"
+            height="28"
+            viewBox="0 0 26 28"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M3 26V2"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+            />
+            <path
+              d="M4 3h5v5H4zm10 0h5v5h-5zm-5 5h5v5H9zm10 0h5v5h-5zM4 13h5v5H4zm10 0h5v5h-5z"
+              fill="currentColor"
+            />
+          </svg>
+          <div>
+            <h2 id="duelTitle">Race the agent</h2>
+            <p id="duelTrack"></p>
+          </div>
+        </div>
+        <div class="duel-tools">
+          <button id="freeze" hidden>Pause</button>
+          <button id="leave" aria-label="Close race" title="Close race (Esc)">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M3 3l12 12M15 3L3 15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="duel-stats">
+        <div class="duel-you">
+          <i class="dot blue"></i>You <b id="yourDistance">0.00</b>
+        </div>
+        <span id="raceClock">16.0 s</span>
+        <div class="duel-ai">
+          <b id="aiDistance">0.00</b> Agent <i class="dot"></i>
+        </div>
+      </div>
+      <div class="course">
+        <canvas
+          id="cockpit"
+          aria-label="Your blue car racing the green agent"
+          width="1200"
+          height="750"
+        ></canvas>
+        <div class="race-panel" id="racePanel">
+          <div id="raceTag">TIME TRIAL</div>
+          <h3 id="raceTitle" role="status">Beat the agent</h3>
+          <p id="raceHint"></p>
+          <div class="race-choices">
+            <button id="ignite" autofocus>Start race</button>
+            <button id="nextTrack" hidden>Next track</button>
+          </div>
+          <a id="recording" download="drive.json" hidden>Save driving data</a>
+        </div>
+      </div>
+      <div class="race-foot">
+        <div class="pedals">
+          <button data-drive="out" aria-label="Steer outward">
+            <kbd>←</kbd> Out
+          </button>
+          <button data-drive="in" aria-label="Steer inward">
+            In <kbd>→</kbd>
+          </button>
+          <button data-drive="brake"><kbd>↓</kbd> Brake</button>
+        </div>
+        <div class="race-info">
+          <span id="roadStatus">Auto throttle</span
+          ><span id="gap">128 ticks</span>
+        </div>
+      </div>
+    </dialog>
+
     <script>
       const embedded = __RUN__,
         token = "__TOKEN__";
@@ -232,7 +336,9 @@
       __RENDER__;
     </script>
     <script>
+      __DRIVER__;
       __CONTROLS__;
+      __DUEL__;
     </script>
   </body>
 </html>

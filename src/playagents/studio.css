@@ -614,3 +614,320 @@ footer {
     font-size: 12px;
   }
 }
+#challenge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--lime);
+  background: #243524;
+  border-color: #465d37;
+  padding: 6px 11px;
+}
+#duel {
+  width: min(96vw, 1000px, calc((96dvh - 204px) * 1.6));
+  min-width: min(96vw, 530px);
+  padding: 0;
+  max-width: 96vw;
+  max-height: 96dvh;
+  border: 1px solid #415156;
+  border-radius: 17px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 95px #0008;
+}
+body:has(#duel[open]) {
+  overflow: hidden;
+}
+#duel::backdrop {
+  background: #080f12df;
+  backdrop-filter: blur(6px);
+}
+.duel-top,
+.duel-id,
+.duel-tools,
+.duel-stats,
+.duel-stats div,
+.race-foot,
+.pedals,
+.race-info,
+.race-choices {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.duel-top,
+.duel-stats,
+.race-foot {
+  justify-content: space-between;
+  padding: 11px 18px;
+}
+.duel-id svg {
+  color: var(--lime);
+}
+.duel-id h2 {
+  font-size: 19px;
+  letter-spacing: -0.65px;
+}
+.duel-id p,
+.race-info {
+  font-size: 12px;
+  color: var(--muted);
+}
+#leave {
+  display: grid;
+  place-items: center;
+  padding: 9px;
+}
+#freeze {
+  font-size: 13px;
+  padding: 8px 12px;
+}
+.duel-stats {
+  background: #0e161b;
+  border-block: 1px solid #28353c;
+}
+.duel-stats div {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 7px;
+  flex: 1;
+}
+.duel-stats b,
+#raceClock {
+  font: 600 20px var(--mono);
+  letter-spacing: -0.9px;
+}
+.duel-stats .duel-ai {
+  justify-content: flex-end;
+  color: var(--lime);
+}
+.duel-stats .duel-you {
+  color: var(--blue);
+}
+#raceClock {
+  font-size: 16px;
+}
+.course {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+#cockpit {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#duel[data-state="ready"] #cockpit,
+#duel[data-state="finished"] #cockpit,
+#duel[data-state="paused"] #cockpit {
+  opacity: 0.62;
+}
+.race-panel {
+  position: absolute;
+  width: min(355px, 92%);
+  padding: 22px;
+  background: #10191ef5;
+  text-align: center;
+  border-radius: 15px;
+  border: 1px solid #46595f;
+  box-shadow: 0 8px 40px #0006;
+}
+#raceTag {
+  font: 600 11px var(--mono);
+  letter-spacing: 2px;
+  color: var(--lime);
+}
+#raceTitle {
+  font-size: 29px;
+  letter-spacing: -1.1px;
+  margin: 5px 0;
+}
+#raceHint {
+  font-size: 14px;
+  color: #c1d2d6;
+  line-height: 1.5;
+}
+.race-choices {
+  margin-top: 17px;
+  justify-content: center;
+}
+.race-choices button {
+  flex: 1;
+}
+#ignite {
+  background: var(--lime);
+  color: #122018;
+  border-color: var(--lime);
+}
+#recording {
+  background: none;
+  border: 0;
+  font-size: 12px;
+  display: inline-block;
+  padding: 0;
+  margin-top: 13px;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.race-foot {
+  padding-block: 15px;
+  flex-wrap: wrap;
+}
+.pedals {
+  flex: 1;
+  max-width: 510px;
+}
+.pedals button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 53px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pedals button.on {
+  background: var(--blue);
+  color: #0f191e;
+}
+.pedals button.on[data-drive="brake"] {
+  background: var(--orange);
+}
+kbd {
+  font: 600 18px var(--mono);
+}
+.race-info {
+  justify-content: space-between;
+  gap: 20px;
+}
+#gap {
+  font-family: var(--mono);
+}
+#roadStatus.warn {
+  color: var(--orange);
+}
+@media (max-width: 780px) {
+  .race-info {
+    width: 100%;
+  }
+  .pedals {
+    max-width: none;
+  }
+  #challenge {
+    flex: 1 1 100%;
+    padding: 9px;
+  }
+}
+@media (max-width: 580px) {
+  #duel {
+    width: 96vw;
+  }
+  .duel-top,
+  .duel-stats,
+  .race-foot {
+    padding: 10px 12px;
+  }
+  .duel-stats b {
+    font-size: 17px;
+  }
+  #raceClock {
+    font-size: 14px;
+  }
+  .duel-id h2 {
+    font-size: 17px;
+  }
+  .duel-id p {
+    font-size: 11px;
+  }
+  .duel-id svg {
+    display: none;
+  }
+  #cockpit {
+    width: 135%;
+    max-width: none;
+  }
+  .course {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .race-panel {
+    padding: 14px;
+  }
+  #raceTitle {
+    font-size: 23px;
+  }
+  #raceHint {
+    font-size: 13px;
+  }
+  .pedals {
+    gap: 7px;
+  }
+  .pedals button {
+    padding: 4px;
+    gap: 6px;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  #duel {
+    width: 96vw;
+    padding-right: 127px;
+    min-width: 0;
+  }
+  .duel-top,
+  .duel-stats {
+    padding: 4px 10px;
+  }
+  .duel-id p {
+    display: none;
+  }
+  .duel-stats b {
+    font-size: 15px;
+  }
+  #cockpit {
+    width: 100%;
+    height: calc(96dvh - 88px);
+    object-fit: contain;
+  }
+  .race-foot {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 127px;
+    height: 100%;
+    padding: 10px;
+  }
+  .pedals,
+  .race-info {
+    flex-direction: column;
+    gap: 7px;
+  }
+  .pedals {
+    height: 70%;
+  }
+  .pedals button {
+    min-height: 36px;
+    width: 100%;
+  }
+  .race-panel {
+    padding: 9px 14px;
+  }
+  #raceTitle {
+    font-size: 20px;
+    margin: 2px 0;
+  }
+  #raceHint {
+    font-size: 12px;
+  }
+  .race-choices {
+    margin-top: 7px;
+  }
+  .race-choices button {
+    padding: 6px;
+  }
+}

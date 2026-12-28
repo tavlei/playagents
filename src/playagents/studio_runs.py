@@ -45,7 +45,9 @@ def _assets():
         read("studio.html")
         .replace("__STYLES__", read("studio.css"))
         .replace("__RENDER__", read("viewer.js"))
+        .replace("__DRIVER__", read("drive.js"))
         .replace("__CONTROLS__", read("studio.js"))
+        .replace("__DUEL__", read("duel.js"))
     )
 
 
