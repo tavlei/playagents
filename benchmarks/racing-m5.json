@@ -1,0 +1,140 @@
+{
+  "machine": "arm64",
+  "platform": "Darwin",
+  "python": "3.12.11",
+  "torch": "2.16.0",
+  "numpy": "2.5.5",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "random": {
+    "mean_laps": 0.37699822884732453,
+    "offroad_rate": 0.73297119140625,
+    "mean_return": -195.7836306206882,
+    "episodes": 128
+  },
+  "trials": [
+    {
+      "backend": "python",
+      "seed": 0,
+      "steps": 81920,
+      "seconds": 1.983901958912611,
+      "phases": {
+        "policy": 0.09488446125760674,
+        "simulation": 0.06433903402648866,
+        "optimization": 1.8052133291494101,
+        "rollout": 0.018412045668810606
+      },
+      "mean_laps": 1.7693764535695942,
+      "offroad_rate": 0.0,
+      "mean_return": 215.14754076302052,
+      "episodes": 128
+    },
+    {
+      "backend": "rust",
+      "seed": 0,
+      "steps": 81920,
+      "seconds": 1.8675416659098119,
+      "phases": {
+        "policy": 0.09359628870151937,
+        "simulation": 0.02208695514127612,
+        "optimization": 1.7324207127094269,
+        "rollout": 0.018381573259830475
+      },
+      "mean_laps": 1.7693764535695942,
+      "offroad_rate": 0.0,
+      "mean_return": 215.14754076302052,
+      "episodes": 128
+    },
+    {
+      "backend": "rust",
+      "seed": 1,
+      "steps": 81920,
+      "seconds": 1.9513311251066625,
+      "phases": {
+        "policy": 0.09832875686697662,
+        "simulation": 0.023337280610576272,
+        "optimization": 1.809116619406268,
+        "rollout": 0.019396424992009997
+      },
+      "mean_laps": 1.7890815949267775,
+      "offroad_rate": 0.0,
+      "mean_return": 215.39677421748638,
+      "episodes": 128
+    },
+    {
+      "backend": "python",
+      "seed": 1,
+      "steps": 81920,
+      "seconds": 1.9824782500509173,
+      "phases": {
+        "policy": 0.0971640795469284,
+        "simulation": 0.07273040502332151,
+        "optimization": 1.7918249557260424,
+        "rollout": 0.01958748558536172
+      },
+      "mean_laps": 1.7890815949267775,
+      "offroad_rate": 0.0,
+      "mean_return": 215.39677421748638,
+      "episodes": 128
+    },
+    {
+      "backend": "python",
+      "seed": 2,
+      "steps": 81920,
+      "seconds": 2.3950120829977095,
+      "phases": {
+        "policy": 0.12596732121892273,
+        "simulation": 0.12654190207831562,
+        "optimization": 2.1132920116651803,
+        "rollout": 0.027886973228305578
+      },
+      "mean_laps": 1.77914767181309,
+      "offroad_rate": 0.0,
+      "mean_return": 215.193474650383,
+      "episodes": 128
+    },
+    {
+      "backend": "rust",
+      "seed": 2,
+      "steps": 81920,
+      "seconds": 1.9083586249034852,
+      "phases": {
+        "policy": 0.09336813888512552,
+        "simulation": 0.021052647614851594,
+        "optimization": 1.7750321421772242,
+        "rollout": 0.0177397015504539
+      },
+      "mean_laps": 1.77914767181309,
+      "offroad_rate": 0.0,
+      "mean_return": 215.193474650383,
+      "episodes": 128
+    }
+  ],
+  "simulation": {
+    "python": {
+      "env_steps_per_sec": 8731654,
+      "samples": [
+        8731654,
+        8722128,
+        8364604,
+        8801252,
+        8978447
+      ],
+      "numpy": "2.5.5",
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "python": "3.12.11"
+    },
+    "rust": {
+      "env_steps_per_sec": 42689321,
+      "samples": [
+        42228858,
+        43322949,
+        42702433,
+        42689321,
+        42627857
+      ],
+      "numpy": "2.5.5",
+      "platform": "macOS-27.2.1-arm64-arm-64bit",
+      "python": "3.12.11"
+    }
+  }
+}

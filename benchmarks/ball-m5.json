@@ -1,0 +1,23 @@
+{
+  "platforms": 12,
+  "training_steps": 4096,
+  "seed": 0,
+  "random": {
+    "falls": 144,
+    "return_per_platform": 12.400000492110848
+  },
+  "sac": {
+    "falls": 0,
+    "return_per_platform": 25.600000381469727
+  },
+  "loop_seconds": {
+    "policy": 0.30039983172900975,
+    "simulation": 13.973439016612247,
+    "optimization": 6.808070039143786,
+    "rollout": 0.1698345832992345
+  },
+  "onnx": {
+    "falls": 0,
+    "return_per_platform": 25.600000381469727
+  }
+}
