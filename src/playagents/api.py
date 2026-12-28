@@ -111,31 +111,52 @@ def save(model, path):
 
 
 def load(path, game):
+    import torch
+
     from .ppo import Policy, SplitPolicy
     from .sac import Actor
 
-    state = checkpoints.read_file(path)
-    name = game.lower().removesuffix("-v1")
-    if name not in GAMES:
-        raise ValueError(f"unknown game {name}")
-    cls = GAMES[name]
-    if checkpoints.is_training(state):
-        if state["info"]["game"] != name:
-            raise ValueError("checkpoint does not match --game")
-        state = state["state"]["actor"]
-    kind = (
-        Actor if cls is Racing else SplitPolicy if "value.0.weight" in state else Policy
-    )
-    if state["net.0.weight"].shape[1] != cls.features:
-        raise ValueError("checkpoint does not match --game")
-    model = kind(cls.features, cls.actions)
-    model.load_state_dict(state)
+    try:
+        state = checkpoints.read_file(path)
+    except TypeError as exc:
+        raise ValueError("invalid actor file") from exc
+    if isinstance(game, str):
+        name = game.lower().removesuffix("-v1")
+        if name not in GAMES:
+            raise ValueError(f"unknown game {name}")
+        cls = GAMES[name]
+    else:
+        cls = game
+        name = next(
+            (label for label, kind in GAMES.items() if type(game) is kind), None
+        )
+    try:
+        if checkpoints.is_training(state):
+            if state["info"]["game"] != name:
+                raise ValueError("checkpoint does not match --game")
+            state = state["state"]["actor"]
+        if getattr(cls, "continuous", False):
+            kind = Actor
+        else:
+            kind = SplitPolicy if "value.0.weight" in state else Policy
+        model = kind(cls.features, cls.actions)
+        model.load_state_dict(state)
+    except (RuntimeError, KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("invalid actor file or incompatible game dimensions") from exc
+    if not all(torch.isfinite(p).all() for p in model.parameters()):
+        raise ValueError("actor contains non-finite parameters")
     return model.eval()
 
 
-def evaluate(model, game):
+def evaluate(model, game, *, episodes_per_lane=1, max_steps=10000):
     from . import formation, pursuit, racing
     from .cli import score
+    from .validation import evaluate_game
+
+    if not isinstance(game, str):
+        return evaluate_game(model, game, episodes_per_lane, max_steps)
+    if game.lower().removesuffix("-v1") not in GAMES:
+        raise ValueError(f"unknown game {game}")
 
     return {
         "catch": score,

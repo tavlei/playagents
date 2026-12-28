@@ -7,6 +7,7 @@ from torch import nn
 from torch.distributions import Categorical
 
 from .game import Game
+from .validation import check_mask, timeouts
 
 
 class Policy(nn.Module):
@@ -25,8 +26,12 @@ class Policy(nn.Module):
         return output[..., :-1], output[..., -1]
 
     @torch.no_grad()
-    def act(self, obs):
-        return self(torch.as_tensor(obs))[0].argmax(-1).numpy()
+    def act(self, obs, *, action_mask=None):
+        logits = self(torch.as_tensor(obs, dtype=torch.float32))[0]
+        if action_mask is not None:
+            mask = check_mask(action_mask, *logits.shape)
+            logits = logits.masked_fill(torch.from_numpy(mask), -torch.inf)
+        return logits.argmax(-1).numpy()
 
 
 class SplitPolicy(Policy):
@@ -45,6 +50,18 @@ class SplitPolicy(Policy):
 
     def forward(self, x):
         return self.net(x), self.value(x).squeeze(-1)
+
+
+def bootstrap_timeouts(game, model, rewards, done, gamma):
+    """Bootstrap from the interrupted episode's last observation, then stop GAE."""
+    truncated = timeouts(game, done)
+    if truncated is None:
+        return rewards
+    adjusted = rewards.clone()
+    adjusted[torch.from_numpy(truncated)] += (
+        gamma * model(torch.from_numpy(game.final_obs[truncated]))[1]
+    )
+    return adjusted
 
 
 def gae(rewards, done, values, last, gamma=0.99, lam=0.95):
@@ -92,11 +109,22 @@ def train(
         started = perf_counter()
         sim = policy_time = 0.0
         samples = []
+        masks = []
+        gamma = 0.99
         with torch.no_grad():
             for _ in range(steps):
                 begin = perf_counter()
                 x = torch.from_numpy(obs)
                 logits, v = model(x)
+                blocked = check_mask(
+                    getattr(game, "action_mask", None), game.size, game.actions
+                )
+                if blocked is not None:
+                    mask = torch.tensor(blocked, dtype=torch.bool)
+                    logits = logits.masked_fill(mask, -torch.inf)
+                    masks.append(mask)
+                else:
+                    masks.append(None)
                 dist = Categorical(logits=logits)
                 a = dist.sample()
                 logp = dist.log_prob(a)
@@ -111,7 +139,7 @@ def train(
                         a,
                         logp,
                         v,
-                        torch.from_numpy(r),
+                        bootstrap_timeouts(game, model, torch.from_numpy(r), d, gamma),
                         torch.from_numpy(d),
                     )
                 )
@@ -119,7 +147,11 @@ def train(
                 torch.stack, zip(*samples)
             )
             last = model(torch.from_numpy(obs))[1]
-            adv = gae(rewards, done, values, last)
+            rollout_mask = None
+            if any(m is not None for m in masks):
+                empty = torch.zeros((game.size, game.actions), dtype=torch.bool)
+                rollout_mask = torch.cat([empty if m is None else m for m in masks])
+            adv = gae(rewards, done, values, last, gamma)
             returns = (adv + values).flatten()
             adv = ((adv - adv.mean()) / (adv.std(unbiased=False) + 1e-8)).flatten()
         collected = perf_counter()
@@ -129,6 +161,8 @@ def train(
         for _ in range(epochs):
             for i in torch.randperm(count).split(batch):
                 logits, v = model(states.flatten(0, 1)[i])
+                if rollout_mask is not None:
+                    logits = logits.masked_fill(rollout_mask[i], -torch.inf)
                 dist = Categorical(logits=logits)
                 logp = dist.log_prob(actions.flatten()[i])
                 if algo == "ppo":

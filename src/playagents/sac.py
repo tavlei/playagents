@@ -9,6 +9,8 @@ from torch import nn
 from torch.distributions import Normal
 from torch.nn import functional as F
 
+from .validation import timeouts
+
 
 def network(inputs, outputs):
     return nn.Sequential(
@@ -108,10 +110,11 @@ def train(
         begin = perf_counter()
         obs2, r, d = game.step(action.numpy())
         replay_obs = obs2
-        if hasattr(game, "truncated") and game.truncated.any():
+        truncated = timeouts(game, d)
+        if truncated is not None:
             replay_obs = obs2.copy()
-            replay_obs[game.truncated] = game.final_obs[game.truncated]
-            d = d & ~game.truncated
+            replay_obs[truncated] = game.final_obs[truncated]
+            d = d & ~truncated
         end = perf_counter()
         replay[(torch.arange(n) + t * n) % capacity] = torch.cat(
             (
