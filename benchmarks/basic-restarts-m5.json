@@ -1,0 +1,124 @@
+[
+  {
+    "seed": 2,
+    "selected_seed": 2,
+    "trials": [
+      {
+        "seed": 2,
+        "training_episodes": 1215,
+        "loop_seconds": {
+          "simulation": 8.960541340755299,
+          "policy": 0.344511485658586,
+          "rollout": 0.043389136204496026,
+          "optimization": 0.09739070921204984
+        },
+        "validation": {
+          "episodes": 10,
+          "mean_return": 0.07100000400096178,
+          "positive": 10
+        }
+      }
+    ],
+    "onnx": {
+      "episodes": 10,
+      "mean_return": 0.07000000402331352,
+      "positive": 10,
+      "matched_actions": 30
+    },
+    "behavior": "Basic?team=0",
+    "training_steps": 3840,
+    "training_episodes": 1215,
+    "loop_seconds": {
+      "simulation": 8.960541340755299,
+      "policy": 0.344511485658586,
+      "rollout": 0.043389136204496026,
+      "optimization": 0.09739070921204984
+    },
+    "random": {
+      "episodes": 10,
+      "mean_return": -0.027999988570809365,
+      "positive": 3
+    },
+    "ppo": {
+      "episodes": 10,
+      "mean_return": 0.07000000402331352,
+      "positive": 10
+    }
+  },
+  {
+    "seed": 2,
+    "selected_seed": 3,
+    "trials": [
+      {
+        "seed": 2,
+        "training_episodes": 362,
+        "loop_seconds": {
+          "simulation": 2.859941945876926,
+          "policy": 0.11215238366276026,
+          "rollout": 0.01451712567359209,
+          "optimization": 0.038760502357035875
+        },
+        "validation": {
+          "episodes": 10,
+          "mean_return": 0.07100000400096178,
+          "positive": 10
+        }
+      },
+      {
+        "seed": 3,
+        "training_episodes": 151,
+        "loop_seconds": {
+          "simulation": 1.5957129809539765,
+          "policy": 0.09225088288076222,
+          "rollout": 0.012601761380210519,
+          "optimization": 0.02900170534849167
+        },
+        "validation": {
+          "episodes": 10,
+          "mean_return": 0.935000010766089,
+          "positive": 10
+        }
+      },
+      {
+        "seed": 4,
+        "training_episodes": 299,
+        "loop_seconds": {
+          "simulation": 2.3700804233085364,
+          "policy": 0.09700216841883957,
+          "rollout": 0.013325569918379188,
+          "optimization": 0.028920086100697517
+        },
+        "validation": {
+          "episodes": 10,
+          "mean_return": 0.07100000400096178,
+          "positive": 10
+        }
+      }
+    ],
+    "onnx": {
+      "episodes": 10,
+      "mean_return": 0.9300000108778477,
+      "positive": 10,
+      "matched_actions": 70
+    },
+    "behavior": "Basic?team=0",
+    "training_steps": 3840,
+    "training_episodes": 812,
+    "loop_seconds": {
+      "simulation": 6.825735350139439,
+      "policy": 0.30140543496236205,
+      "rollout": 0.0404444569721818,
+      "optimization": 0.09668229380622506
+    },
+    "random": {
+      "episodes": 10,
+      "mean_return": -0.027999988570809365,
+      "positive": 3
+    },
+    "ppo": {
+      "episodes": 10,
+      "mean_return": 0.9300000108778477,
+      "positive": 10
+    }
+  }
+]

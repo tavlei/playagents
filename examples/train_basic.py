@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 from playagents.basic import Basic
+from playagents.export import export_onnx
 from playagents.ppo import train
 
 
@@ -32,15 +33,52 @@ def evaluate(game, policy, episodes=10):
     }
 
 
+def replay(game, model, output):
+    import onnxruntime as ort
+
+    export_onnx(model, Basic, output)
+    session = ort.InferenceSession(str(output), providers=["CPUExecutionProvider"])
+    matched = 0
+
+    def act(obs):
+        nonlocal matched
+        logits = session.run(["logits"], {"observations": obs})[0]
+        action = logits.argmax(axis=1)
+        np.testing.assert_array_equal(action, model.act(obs))
+        matched += 1
+        return action
+
+    result = evaluate(game, act)
+    if result["episodes"] != 10:
+        raise RuntimeError("ONNX policy did not finish ten episodes")
+    return {**result, "matched_actions": matched}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("player")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--updates", type=int, default=20)
+    parser.add_argument(
+        "--restarts",
+        type=int,
+        default=1,
+        help="Number of independent PPO initializations including the first",
+    )
+    parser.add_argument(
+        "--onnx", type=Path, help="Export and replay the actor in the Unity player"
+    )
     parser.add_argument("--save", type=Path)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--api-wheel", type=Path, required=True)
     args = parser.parse_args()
+    if args.restarts < 1 or args.updates < 1:
+        parser.error("restarts and updates must be positive")
+    paths = [
+        p.resolve() for p in (args.onnx, args.save, args.report, args.api_wheel) if p
+    ]
+    if len(paths) != len(set(paths)) or (args.onnx and args.onnx.suffix != ".onnx"):
+        parser.error("choose distinct files and an .onnx model path")
     digest = hashlib.sha256(args.api_wheel.read_bytes()).hexdigest()
     if digest != "fbb7e54c6327a53f0b7dd615de49414af496e5f766ccc10f175d3731b32bb985":
         parser.error("expected the official mlagents-envs 1.1.0 wheel")
@@ -68,22 +106,45 @@ def main():
         game = Basic(env, ActionTuple)
         rng = np.random.default_rng(args.seed)
         baseline = evaluate(game, lambda _: rng.integers(3, size=1))
-        before = game.episodes
-        phases = {}
-        model = train(
-            game, seed=args.seed, updates=args.updates, steps=64, timings=phases
-        )
-        completed = game.episodes - before
+        trials = []
+        best_return = -float("inf")
+        for seed in range(args.seed, args.seed + args.restarts):
+            before = game.episodes
+            phases = {}
+            candidate = train(
+                game, seed=seed, updates=args.updates, steps=64, timings=phases
+            )
+            completed = game.episodes - before
+            validation = evaluate(game, candidate.act)
+            trials.append(
+                {
+                    "seed": seed,
+                    "training_episodes": completed,
+                    "loop_seconds": phases,
+                    "validation": validation,
+                }
+            )
+            if validation["episodes"] == 10 and validation["mean_return"] > best_return:
+                model = candidate
+                selected = seed
+                best_return = validation["mean_return"]
+        if best_return == -float("inf"):
+            raise RuntimeError("No candidate finished ten validation episodes")
         result = evaluate(game, model.act)
         if args.save:
             torch.save(model.state_dict(), args.save)
         report = json.dumps(
             {
                 "seed": args.seed,
+                "selected_seed": selected,
+                "trials": trials,
+                "onnx": replay(game, model, args.onnx) if args.onnx else None,
                 "behavior": game.name,
-                "training_steps": args.updates * 64,
-                "training_episodes": completed,
-                "loop_seconds": phases,
+                "training_steps": args.updates * 64 * args.restarts,
+                "training_episodes": sum(t["training_episodes"] for t in trials),
+                "loop_seconds": {
+                    key: sum(t["loop_seconds"][key] for t in trials) for key in phases
+                },
                 "random": baseline,
                 "ppo": result,
             },
