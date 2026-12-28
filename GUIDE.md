@@ -72,3 +72,5 @@ Use Python 3.11–3.13 and uv. Run `uv sync --locked --all-extras`, then use `uv
 
 
 With Chrome installed, run `uv run --locked --extra export --with playwright==1.66.1 python tools/verify_studio.py` to exercise the real UI against a temporary server. Add `--output dist/verification` to retain screenshots and downloaded files.
+
+Run `uv run --locked --all-extras python tools/verify_wheel.py` to exercise a built wheel from a clean directory. Use `--wheel path/to/file.whl` to check an existing build. The verifier installs locked runtime dependencies without developer tools, runs the installed entry point, checks training and resumption, validates ONNX outputs and starts Studio on an ephemeral loopback port. The CI matrix runs Python 3.11–3.13 on Linux and 3.12 on Windows and macOS. Browser checks run on Linux. The Unity transport tests use a local protocol peer. Run the [live player integration](UNITY.md#protocol-and-tests) separately.

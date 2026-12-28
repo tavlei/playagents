@@ -1,13 +1,26 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+env:
+  PYTHONUTF8: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 permissions:
   contents: read
 jobs:
   check:
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python: ["3.11", "3.12", "3.13"]
-    runs-on: ubuntu-latest
+        include:
+          - os: windows-latest
+            python: "3.12"
+          - os: macos-latest
+            python: "3.12"
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
@@ -29,13 +42,8 @@ jobs:
       - run: uv run --locked --all-extras python examples/train_csharp.py
         if: matrix.python == '3.12'
       - name: Exercise Studio in headless Chrome
-        if: matrix.python == '3.12'
+        if: matrix.python == '3.12' && runner.os == 'Linux'
         run: uv run --locked --all-extras --with playwright==1.66.1 python tools/verify_studio.py
-      - name: Test wheel outside the checkout
+      - name: Exercise a wheel outside the checkout
         if: matrix.python == '3.12'
-        run: |
-          uv build --wheel
-          uv venv "$RUNNER_TEMP/rc"
-          uv pip install --python "$RUNNER_TEMP/rc/bin/python" --no-deps dist/*.whl numpy
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/rc/bin/python" -c "from importlib.resources import files; assert all((files('playagents') / name).is_file() for name in ('studio.html','studio.js','studio.css','viewer.js','drive.js','duel.js','sample.json','playground.html','racing.rs','unity_schema.pb','NOTICE.txt'))"
+        run: uv run --locked --all-extras python tools/verify_wheel.py
