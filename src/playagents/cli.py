@@ -138,6 +138,38 @@ def seed_value(raw):
 def main():
     parser = argparse.ArgumentParser(prog="playagents")
     cmds = parser.add_subparsers(dest="command", required=True)
+    gym = cmds.add_parser(
+        "gym", help="Check, train or evaluate a trusted Gymnasium environment"
+    )
+    gym.add_argument("id", help="Registered single-environment ID")
+    gym.add_argument("--algo", choices=("ppo", "a2c", "sac"))
+    gym.add_argument("--seed", type=seed_value, default=0)
+    gym.add_argument("--envs", type=positive, default=16)
+    gym.add_argument("--updates", type=positive, default=160)
+    gym.add_argument(
+        "--select-every",
+        type=positive,
+        help="Validate every N training blocks and keep the best actor",
+    )
+    gym.add_argument("--validation-seed", type=seed_value, default=10000)
+    gym.add_argument("--eval-seed", type=seed_value, default=1700)
+    gym.add_argument("--eval-envs", type=positive, default=8)
+    gym.add_argument(
+        "--episodes",
+        type=positive,
+        default=2,
+        help="Episodes scored per evaluation lane",
+    )
+    gym.add_argument(
+        "--max-steps",
+        type=positive,
+        default=10000,
+        help="Evaluation tick budget per requested episode",
+    )
+    mode = gym.add_mutually_exclusive_group()
+    mode.add_argument("--check-only", action="store_true")
+    mode.add_argument("--save")
+    mode.add_argument("--load")
     studio = cmds.add_parser("studio", help="Launch local experiment dashboard")
     studio.add_argument("--port", type=int, default=8765)
     studio.add_argument("--runs", type=Path, default=Path("runs"))
@@ -207,7 +239,15 @@ def run(args, parser):
 
         serve(args.runs, args.port)
         return
-    if args.command == "playground":
+    if args.command == "gym":
+        from . import gym_cli
+
+        if args.select_every and (args.load or args.check_only):
+            parser.error("--select-every requires training")
+        if args.load and args.algo:
+            parser.error("choose the algorithm when training, not with --load")
+        data = gym_cli.run(args)
+    elif args.command == "playground":
         from .playground import build
 
         build(args.output, args.seed, args.updates)

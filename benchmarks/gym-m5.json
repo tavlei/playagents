@@ -1,0 +1,450 @@
+{
+  "python": "3.12.11",
+  "machine": "arm64",
+  "versions": {
+    "gymnasium": "1.4.0",
+    "torch": "2.16.0",
+    "numpy": "2.5.5"
+  },
+  "eval": {
+    "seed": 1700,
+    "lanes": 8,
+    "episodes_per_lane": 2,
+    "random_seed": 7
+  },
+  "games": {
+    "CartPole-v1": {
+      "lanes": 32,
+      "updates": 200,
+      "runs": [
+        {
+          "seed": 0,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 500.0,
+            "std_return": 0.0,
+            "mean_length": 500.0,
+            "truncations": 16
+          },
+          "loop_seconds": {
+            "simulation": 0.9444120517000556,
+            "policy": 0.5702939997427166,
+            "rollout": 0.12451761960983276,
+            "optimization": 1.1366492439992726
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 467.5625,
+            "std_return": 17.17181102126389,
+            "mean_length": 467.5625,
+            "truncations": 0
+          },
+          "selected_update": 175,
+          "validation_seconds": 0.08563712518662214,
+          "validation_returns": [
+            14.0,
+            145.75,
+            123.0,
+            148.5,
+            231.0,
+            121.0,
+            500.0,
+            455.5
+          ]
+        },
+        {
+          "seed": 100,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 500.0,
+            "std_return": 0.0,
+            "mean_length": 500.0,
+            "truncations": 16
+          },
+          "loop_seconds": {
+            "simulation": 1.0074904023203999,
+            "policy": 0.6330360118299723,
+            "rollout": 0.1308576667215675,
+            "optimization": 1.2426466336473823
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 500.0,
+            "std_return": 0.0,
+            "mean_length": 500.0,
+            "truncations": 16
+          },
+          "selected_update": 150,
+          "validation_seconds": 0.12387750204652548,
+          "validation_returns": [
+            143.5,
+            60.75,
+            11.5,
+            177.75,
+            176.0,
+            500.0,
+            500.0,
+            500.0
+          ]
+        },
+        {
+          "seed": 200,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 500.0,
+            "std_return": 0.0,
+            "mean_length": 500.0,
+            "truncations": 16
+          },
+          "loop_seconds": {
+            "simulation": 0.846776011865586,
+            "policy": 0.4815194341354072,
+            "rollout": 0.10342543316073716,
+            "optimization": 1.002622326137498
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 173.8125,
+            "std_return": 5.126143165187644,
+            "mean_length": 173.8125,
+            "truncations": 0
+          },
+          "selected_update": 125,
+          "validation_seconds": 0.06723662582226098,
+          "validation_returns": [
+            108.25,
+            134.75,
+            136.75,
+            120.5,
+            500.0,
+            126.75,
+            140.75,
+            173.5
+          ]
+        },
+        {
+          "seed": 300,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 500.0,
+            "std_return": 0.0,
+            "mean_length": 500.0,
+            "truncations": 16
+          },
+          "loop_seconds": {
+            "simulation": 1.293537477729842,
+            "policy": 0.9020799961872399,
+            "rollout": 0.17375361011363566,
+            "optimization": 1.6872674566693604
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 136.25,
+            "std_return": 2.968585521759479,
+            "mean_length": 136.25,
+            "truncations": 0
+          },
+          "selected_update": 75,
+          "validation_seconds": 0.12127779074944556,
+          "validation_returns": [
+            20.5,
+            108.75,
+            500.0,
+            131.5,
+            114.0,
+            500.0,
+            116.25,
+            136.0
+          ]
+        },
+        {
+          "seed": 400,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 384.125,
+            "std_return": 67.71066662646292,
+            "mean_length": 384.125,
+            "truncations": 3
+          },
+          "loop_seconds": {
+            "simulation": 1.2938024885952473,
+            "policy": 0.8311028331518173,
+            "rollout": 0.16057679988443851,
+            "optimization": 1.5708898701705039
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 384.125,
+            "std_return": 67.71066662646292,
+            "mean_length": 384.125,
+            "truncations": 3
+          },
+          "selected_update": 200,
+          "validation_seconds": 0.09992491640150547,
+          "validation_returns": [
+            118.0,
+            273.25,
+            125.75,
+            136.5,
+            120.0,
+            183.5,
+            196.25,
+            462.25
+          ]
+        },
+        {
+          "seed": 500,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 187.375,
+            "std_return": 70.02220629914484,
+            "mean_length": 187.375,
+            "truncations": 0
+          },
+          "loop_seconds": {
+            "simulation": 0.9142522560432553,
+            "policy": 0.49821844487451017,
+            "rollout": 0.10734110022895038,
+            "optimization": 1.039365290896967
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 187.375,
+            "std_return": 70.02220629914484,
+            "mean_length": 187.375,
+            "truncations": 0
+          },
+          "selected_update": 200,
+          "validation_seconds": 0.029108623741194606,
+          "validation_returns": [
+            78.0,
+            9.0,
+            9.0,
+            89.5,
+            94.75,
+            93.75,
+            9.0,
+            139.0
+          ]
+        },
+        {
+          "seed": 600,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 209.0625,
+            "std_return": 7.28413301292611,
+            "mean_length": 209.0625,
+            "truncations": 0
+          },
+          "loop_seconds": {
+            "simulation": 0.8445244706235826,
+            "policy": 0.4661852177232504,
+            "rollout": 0.10576272499747574,
+            "optimization": 0.972161206882447
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 145.5625,
+            "std_return": 3.278123510485839,
+            "mean_length": 145.5625,
+            "truncations": 0
+          },
+          "selected_update": 50,
+          "validation_seconds": 0.054912998573854566,
+          "validation_returns": [
+            169.25,
+            213.0,
+            126.25,
+            130.5,
+            145.75,
+            128.0,
+            139.0,
+            145.25
+          ]
+        },
+        {
+          "seed": 700,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 219.125,
+            "std_return": 5.946374946133148,
+            "mean_length": 219.125,
+            "truncations": 0
+          },
+          "loop_seconds": {
+            "simulation": 0.911356603493914,
+            "policy": 0.5432272811885923,
+            "rollout": 0.10862565971910954,
+            "optimization": 1.0880121192894876
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 199.25,
+            "std_return": 5.332682251925386,
+            "mean_length": 199.25,
+            "truncations": 0
+          },
+          "selected_update": 175,
+          "validation_seconds": 0.043807500042021275,
+          "validation_returns": [
+            21.5,
+            28.25,
+            147.75,
+            120.75,
+            117.0,
+            163.0,
+            213.5,
+            206.25
+          ]
+        },
+        {
+          "seed": 800,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 473.5,
+            "std_return": 102.63405867449654,
+            "mean_length": 473.5,
+            "truncations": 15
+          },
+          "loop_seconds": {
+            "simulation": 0.7981724310666323,
+            "policy": 0.43045196146704257,
+            "rollout": 0.09463098202832043,
+            "optimization": 0.9258051565848291
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 500.0,
+            "std_return": 0.0,
+            "mean_length": 500.0,
+            "truncations": 16
+          },
+          "selected_update": 50,
+          "validation_seconds": 0.08443120797164738,
+          "validation_returns": [
+            82.0,
+            500.0,
+            127.75,
+            149.5,
+            500.0,
+            173.75,
+            19.25,
+            500.0
+          ]
+        },
+        {
+          "seed": 900,
+          "actor": {
+            "episodes": 16,
+            "mean_return": 500.0,
+            "std_return": 0.0,
+            "mean_length": 500.0,
+            "truncations": 16
+          },
+          "loop_seconds": {
+            "simulation": 0.7631979547441006,
+            "policy": 0.41848231805488467,
+            "rollout": 0.09197684470564127,
+            "optimization": 0.8726074206642807
+          },
+          "last": {
+            "episodes": 16,
+            "mean_return": 197.0625,
+            "std_return": 5.899880825067571,
+            "mean_length": 197.0625,
+            "truncations": 0
+          },
+          "selected_update": 175,
+          "validation_seconds": 0.062405044212937355,
+          "validation_returns": [
+            58.0,
+            168.0,
+            146.25,
+            122.25,
+            145.0,
+            165.75,
+            500.0,
+            194.5
+          ]
+        }
+      ],
+      "validation": {
+        "seed": 10000,
+        "lanes": 4,
+        "every": 25
+      },
+      "algo": "ppo",
+      "training_steps": 204800,
+      "random": {
+        "episodes": 16,
+        "mean_return": 32.3125,
+        "std_return": 19.27018016911103,
+        "mean_length": 32.3125,
+        "truncations": 0
+      }
+    },
+    "Pendulum-v1": {
+      "lanes": 4,
+      "updates": 256,
+      "runs": [
+        {
+          "seed": 0,
+          "actor": {
+            "episodes": 16,
+            "mean_return": -166.44083597761846,
+            "std_return": 107.96754409296852,
+            "mean_length": 200.0,
+            "truncations": 16
+          },
+          "loop_seconds": {
+            "policy": 0.45893687452189624,
+            "simulation": 0.4706769152544439,
+            "optimization": 11.613398718181998,
+            "rollout": 0.12726282235234976
+          }
+        },
+        {
+          "seed": 100,
+          "actor": {
+            "episodes": 16,
+            "mean_return": -166.6400190141867,
+            "std_return": 104.20614485477681,
+            "mean_length": 200.0,
+            "truncations": 16
+          },
+          "loop_seconds": {
+            "policy": 0.4452152627054602,
+            "simulation": 0.47249972773715854,
+            "optimization": 11.472434443654492,
+            "rollout": 0.12604563776403666
+          }
+        },
+        {
+          "seed": 200,
+          "actor": {
+            "episodes": 16,
+            "mean_return": -168.85742547565314,
+            "std_return": 106.41388317876353,
+            "mean_length": 200.0,
+            "truncations": 16
+          },
+          "loop_seconds": {
+            "policy": 0.513441213639453,
+            "simulation": 0.5430218502879143,
+            "optimization": 12.488260626327246,
+            "rollout": 0.15333735523745418
+          }
+        }
+      ],
+      "algo": "sac",
+      "training_steps": 32768,
+      "random": {
+        "episodes": 16,
+        "mean_return": -1264.5991153947543,
+        "std_return": 329.4706154586231,
+        "mean_length": 200.0,
+        "truncations": 16
+      }
+    }
+  }
+}

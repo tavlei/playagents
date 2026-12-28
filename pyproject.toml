@@ -10,6 +10,7 @@ dependencies = ["numpy>=2", "torch>=2.6"]
 playagents = "playagents.cli:main"
 
 [project.optional-dependencies]
+gym = ["gymnasium>=1.0,<2"]
 export = [
     "onnx>=1.17",
 ]

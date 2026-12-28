@@ -56,7 +56,7 @@ Snapshots cover the four built-in games on CPU. They include the environment, RN
 
 `api.make` creates a batch of games. A training loop calls reset and step. A discrete actor predicts action logits. A continuous actor predicts Gaussian parameters and uses squashed means for evaluation. PPO and A2C collect on-policy transitions. SAC samples a ring buffer, trains twin critics and updates target weights. Actor export removes the value or variance head. Training uses one PyTorch CPU thread and sets the process-wide Torch seed. Use separate processes for independent concurrent experiments.
 
-For a custom game, implement the [batch interface](src/playagents/game.py). Emit new float32 observation and reward arrays and boolean terminal flags. Auto-reset finished lanes. Use a discrete integer per lane, or set continuous to True and accept a matrix of controls in [-1,1]. For truncated SAC transitions also supply boolean truncated and final_obs arrays as in [Ball](src/playagents/ball.py). Provide your own evaluation function for unregistered games.
+For a custom game, follow [Connect your own game](CUSTOM.md) to validate a batched environment, wrap a Gymnasium game, train with action masks and time limits, or select a model on separate validation episodes.
 
 ## Coming from Unity ML-Agents
 
@@ -68,7 +68,7 @@ For a custom game, implement the [batch interface](src/playagents/game.py). Emit
 
 ## Testing and contribution
 
-Use Python 3.11–3.13 and uv. Run `uv sync --locked --extra export`, then use `uv run --locked --extra export` with `ruff check`, `ruff format --check` and `pytest -q`. Rust parity uses rustc, browser action checks use Node, and the C# tests require .NET 10. Missing optional toolchains can skip those checks. The Unity integration runs are separate. For new algorithms include a seed list, held-out metrics, transitions and timings. Avoid checking in model weights, local runs, environment binaries or access credentials.
+Use Python 3.11–3.13 and uv. Run `uv sync --locked --extra export --extra gym`, then use `uv run --locked --extra export --extra gym` with `ruff check`, `ruff format --check` and `pytest -q`. Rust parity uses rustc, browser action checks use Node, and the C# tests require .NET 10. Missing optional toolchains can skip those checks. The Unity integration runs are separate. For new algorithms include a seed list, held-out metrics, transitions and timings. Avoid checking in model weights, local runs, environment binaries or access credentials.
 
 
 With Chrome installed, run `uv run --locked --extra export --with playwright==1.66.1 python tools/verify_studio.py` to exercise the real UI against a temporary server. Add `--output dist/verification` to retain screenshots and downloaded files.

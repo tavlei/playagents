@@ -20,17 +20,17 @@ jobs:
         if: matrix.python == '3.12'
         with:
           dotnet-version: '10.0.x'
-      - run: uv sync --locked --extra export
-      - run: uv run --locked --extra export ruff check
-      - run: uv run --locked --extra export ruff format --check
-      - run: uv run --locked --extra export pytest -q
-      - run: uv run --locked --extra export playagents bench --steps 100
-      - run: uv run --locked --extra export playagents compare --envs 16 --updates 1 --seeds 0
-      - run: uv run --locked --extra export python examples/train_csharp.py
+      - run: uv sync --locked --extra export --extra gym
+      - run: uv run --locked --extra export --extra gym ruff check
+      - run: uv run --locked --extra export --extra gym ruff format --check
+      - run: uv run --locked --extra export --extra gym pytest -q
+      - run: uv run --locked --extra export --extra gym playagents bench --steps 100
+      - run: uv run --locked --extra export --extra gym playagents compare --envs 16 --updates 1 --seeds 0
+      - run: uv run --locked --extra export --extra gym python examples/train_csharp.py
         if: matrix.python == '3.12'
       - name: Exercise Studio in headless Chrome
         if: matrix.python == '3.12'
-        run: uv run --locked --extra export --with playwright==1.66.1 python tools/verify_studio.py
+        run: uv run --locked --extra export --extra gym --with playwright==1.66.1 python tools/verify_studio.py
       - name: Test wheel outside the checkout
         if: matrix.python == '3.12'
         run: |
