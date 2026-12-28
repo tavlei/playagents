@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import api
+from . import __version__, api
 from .api import GAMES
 from .api import load as load_model
 from .checkpoints import checkpoint_info
@@ -137,6 +137,9 @@ def seed_value(raw):
 
 def main():
     parser = argparse.ArgumentParser(prog="playagents")
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
+    )
     cmds = parser.add_subparsers(dest="command", required=True)
     from . import imitate_cli, unity_cli
 
