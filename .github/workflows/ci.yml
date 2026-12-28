@@ -47,3 +47,8 @@ jobs:
       - name: Exercise a wheel outside the checkout
         if: matrix.python == '3.12'
         run: uv run --locked --all-extras python tools/verify_wheel.py
+      - name: Build and verify the local test archive
+        if: matrix.python == '3.12'
+        run: |
+          uv run --locked --all-extras python tools/build_candidate.py --out dist/candidate
+          uv run --locked --all-extras python tools/verify_candidate.py dist/candidate
