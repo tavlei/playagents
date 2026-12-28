@@ -1,6 +1,6 @@
 [project]
 name = "playagents"
-version = "0.1.0.dev0"
+version = "0.3.0rc1"
 description = "Batched game simulation and reinforcement learning experiments"
 requires-python = ">=3.11,<3.14"
 license = "Apache-2.0"

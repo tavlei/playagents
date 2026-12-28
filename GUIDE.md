@@ -1,0 +1,48 @@
+# Developer guide
+
+## Studio
+
+From the checkout run `uv run --locked playagents studio` and visit the loopback address it prints. Studio starts with a recorded SAC run. Train another seed, then select a saved run for a matched overlay. The lime trace is the selected policy, blue the comparison and orange a random baseline. Use the slider to scrub, the track menu to change scenes and the speed menu to slow the replay. Pursuit shows a moving target instead of a road.
+
+The dashboard updates after each four blocks and the final block. One block is 32 ticks per lane. Each preview reruns the current policy on a fixed scenario, so these are evaluation replays rather than live training trajectories. Performance curves use 128 fixed Racing circuits or 512 Pursuit episodes. Evaluation and rendering add wall time. For throughput use the standalone benchmarks.
+
+Studio serializes training jobs, runs on CPU and listens only on 127.0.0.1. Keep it on a trusted personal machine. Do not expose it via a reverse proxy. Use `--port 8766` if needed. Completed runs live in `runs/<id>/` under the working directory or a directory selected with `--runs`. Each has actor weights, JSON metrics and a portable offline replay. The latest 20 records load on startup. Stop with Ctrl+C. Cancellation takes effect at a training callback. Interrupted runs do not resume. Avoid sharing a run directory between servers.
+
+## Python and command line
+
+| Game | Default / supported policies | Evaluation |
+|---|---|---|
+| catch | PPO, A2C | catches across 81 starts |
+| pursuit | PPO, A2C | fraction in range |
+| formation | PPO, A2C | two agents simultaneously in assigned slots |
+| racing | SAC | laps, return and off-road fraction |
+
+Pass an even lane count for Formation. Adjacent lanes share a game. For example, 128 lanes train 64 teams. Model files contain inference weights. Load only trusted files.
+
+```python
+import playagents as pa
+
+env = pa.make("pursuit", num_envs=128, seed=0)
+policy = pa.train(env, "ppo", updates=40, seed=0)
+pa.save(policy, "pursuit.pt")
+restored = pa.load("pursuit.pt", "pursuit")
+print(pa.evaluate(restored, "pursuit"))
+```
+
+## Architecture
+
+`api.make` creates a batch of games. A training loop calls reset and step. A discrete actor predicts action logits. A continuous actor predicts Gaussian parameters and uses squashed means for evaluation. PPO and A2C collect on-policy transitions. SAC samples a ring buffer, trains twin critics and updates target weights. Actor export removes the value or variance head. Training uses one PyTorch CPU thread and sets the process-wide Torch seed. Use separate processes for independent concurrent experiments.
+
+For a custom game, implement the [batch interface](src/playagents/game.py). Emit new float32 observation and reward arrays and boolean terminal flags. Auto-reset finished lanes. Use a discrete integer per lane, or set continuous to True and accept a matrix of controls in [-1,1]. For truncated SAC transitions also supply boolean truncated and final_obs arrays as in [Ball](src/playagents/ball.py). Provide your own evaluation function for unregistered games.
+
+## Coming from Unity ML-Agents
+
+1. Keep the original project and training configuration. PlayAgents currently supports the two documented prebuilt scenes. It does not read trainer YAML or replace the Unity package.
+2. Follow [Basic and 3DBall](unity/Basic.md) from a trusted network. These examples use a separately downloaded, hash-checked Python client. No Unity binaries ship in the wheel.
+3. For Basic check behavior name, 20 vector features and a single 3-way action. For 3DBall check eight features, two continuous controls and the stable platform IDs. Validate individual resets before increasing the budget. Active action masks, image observations and arbitrary multi-branch scenes are unsupported.
+4. Compare the random baseline with fresh evaluation episodes. Check every exported actor against the training model. External ONNX Runtime drives the prebuilt player over the Python connection. The exported graphs do not include Behavior Parameters metadata.
+5. For custom C# game rules see [Catch](unity/README.md). The standalone .NET host is tested. Editor-side Sentis compilation and playback remain experimental and unverified.
+
+## Testing and contribution
+
+Use Python 3.11–3.13 and uv. Run `uv sync --locked --extra export`, then use `uv run --locked --extra export` with `ruff check`, `ruff format --check` and `pytest -q`. Rust parity uses rustc, browser action checks use Node, and the C# tests require .NET 10. Missing optional toolchains can skip those checks. The Unity integration runs are separate. For new algorithms include a seed list, held-out metrics, transitions and timings. Avoid checking in model weights, local runs, environment binaries or access credentials.

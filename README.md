@@ -1,6 +1,22 @@
 # PlayAgents
 
-Train and compare game agents on a laptop. PlayAgents is an experimental CPU reinforcement learning framework with three batched games, PPO, A2C and replay scripts.
+Train game agents on a laptop. Compare PPO, A2C and SAC across four batched games. Watch evaluations in a local dashboard, export actors to ONNX and test two official Unity players.
+
+![PlayAgents Studio comparing two trained drivers on a matched circuit](examples/studio.png)
+
+## Start Studio
+
+```sh
+git clone https://github.com/tavlei/playagents.git
+cd playagents
+uv run --locked playagents studio
+```
+
+Open [Studio](http://127.0.0.1:8765/) and click **Train agent**. Compare your run with the sample. The dashboard and training run locally. A normal installation uses Python and PyTorch. Rust and Unity are optional.
+
+[Developer guide and migration](GUIDE.md) · [Racing and Rust measurements](RACING.md) · [Unity Basic and 3DBall](unity/Basic.md) · [Release checklist](RELEASE.md)
+
+## Pursuit
 
 ![Three policies following the same bouncing beacon](examples/pursuit.gif)
 
@@ -8,13 +24,11 @@ In **Pursuit**, each agent tries to stay inside the moving ring. The counters sh
 
 Inspired by Unity ML-Agents. This independent project runs standalone. An [experimental Unity sample](unity/README.md) runs a standalone ONNX actor. [Train on the same C# Catch rules](unity/README.md#train-on-the-shared-c-rules) with .NET 10 without opening the editor. [Train PPO in the official ML-Agents Basic player](unity/Basic.md) without opening the editor.
 
-## First run
+## More commands
 
-Install [uv](https://docs.astral.sh/uv/), then run
+With [uv](https://docs.astral.sh/uv/) installed, run from the checkout
 
 ```sh
-git clone https://github.com/tavlei/playagents.git
-cd playagents
 uv run --locked playagents playground
 uv run --locked playagents compare
 uv run --locked playagents train --game pursuit --algo a2c --save pursuit.pt
@@ -46,7 +60,7 @@ The JSON separates environment steps, policy sampling, rollout bookkeeping inclu
 
 ![Two agents hold rotating positions around one beacon](examples/formation.gif)
 
-Run `uv run --locked python examples/formation.py` to train three PPO seeds, print JSON timings and scores, and regenerate this replay with seed 0. Formation is available through the Python API and this example. The train CLI still supports Catch and Pursuit.
+Run `uv run --locked python examples/formation.py` to train three PPO seeds, print JSON timings and scores, and regenerate this replay with seed 0. Use the Python API, this example or `playagents train --game formation`.
 
 Each pair shares a policy. Agents observe their own displacement and their partner's displacement from assigned slots. Both earn a bonus when they occupy their slots simultaneously. The slots rotate around a bouncing beacon. This measures following a prescribed formation. It does not establish that agents learned to communicate.
 
@@ -98,9 +112,9 @@ The default simulation benchmark measured 202.5 million individual lane transiti
 
 ## Roadmap
 
-1. Run the Catch parity check in a licensed Unity editor and investigate Basic training variance.
+1. Run the Catch parity check in a licensed Unity editor and expand Basic stability tests.
 2. Verify observations, action masks, episode boundaries and inference round trips before claiming compatibility.
-3. Profile simulation, transport and optimization separately. Use identical scenes and report time to a target score before choosing a native backend.
+3. Extend [Unity profiling](unity/Basic.md#profile-unity-exchanges) to separate transport from player execution.
 
 ## Contributing
 

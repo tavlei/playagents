@@ -28,3 +28,11 @@ jobs:
       - run: uv run --locked --extra export playagents compare --envs 16 --updates 1 --seeds 0
       - run: uv run --locked --extra export python examples/train_csharp.py
         if: matrix.python == '3.12'
+      - name: Test wheel outside the checkout
+        if: matrix.python == '3.12'
+        run: |
+          uv build --wheel
+          uv venv "$RUNNER_TEMP/rc"
+          uv pip install --python "$RUNNER_TEMP/rc/bin/python" --no-deps dist/*.whl numpy
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/rc/bin/python" -c "from importlib.resources import files; assert all((files('playagents') / name).is_file() for name in ('studio.html','sample.json','playground.html','racing.rs'))"
