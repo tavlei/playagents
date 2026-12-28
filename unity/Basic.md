@@ -1,10 +1,12 @@
 # Unity ML-Agents Basic
 
+For new experiments use the [direct player bridge](../UNITY.md). The instructions below reproduce the original comparison through the upstream Python client.
+
 [PlayAgents adapter](../src/playagents/basic.py) for one agent in the official prebuilt Basic scene. No editor license or asset import is needed for this experiment. The player runs Unity simulation and PlayAgents runs PPO over the ML-Agents Python API. This is separate from the [Catch inference sample](README.md).
 
 ## Reproduce on macOS
 
-Tested with Python 3.12 on Apple M5 and the x86-64 player under Rosetta. Use only on a trusted, isolated network. The upstream communicator opens an unauthenticated gRPC listener on all interfaces. Run one instance at a time.
+Tested with Python 3.12 on Apple M5 and the x86-64 player under Rosetta. Use only on a trusted machine. These examples override the upstream gRPC listener to bind to 127.0.0.1. The channel has no authentication. Run one instance at a time.
 
 Use a fresh directory under the ignored dist folder. These commands download the [official registry player](https://storage.googleapis.com/mlagents-test-environments/1.1.0/manifest.yaml) and [Python API wheel](https://pypi.org/project/mlagents-envs/1.1.0/) locally. Neither artifact is redistributed.
 

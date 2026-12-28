@@ -138,6 +138,9 @@ def seed_value(raw):
 def main():
     parser = argparse.ArgumentParser(prog="playagents")
     cmds = parser.add_subparsers(dest="command", required=True)
+    from . import unity_cli
+
+    unity_cli.register(cmds, positive, seed_value)
     gym = cmds.add_parser(
         "gym", help="Check, train or evaluate a trusted Gymnasium environment"
     )
@@ -239,7 +242,14 @@ def run(args, parser):
 
         serve(args.runs, args.port)
         return
-    if args.command == "gym":
+    if args.command == "unity":
+        from . import unity_cli
+
+        try:
+            data = unity_cli.run(args)
+        except ImportError as exc:
+            parser.error(str(exc))
+    elif args.command == "gym":
         from . import gym_cli
 
         if args.select_every and (args.load or args.check_only):

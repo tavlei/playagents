@@ -20,17 +20,17 @@ jobs:
         if: matrix.python == '3.12'
         with:
           dotnet-version: '10.0.x'
-      - run: uv sync --locked --extra export --extra gym
-      - run: uv run --locked --extra export --extra gym ruff check
-      - run: uv run --locked --extra export --extra gym ruff format --check
-      - run: uv run --locked --extra export --extra gym pytest -q
-      - run: uv run --locked --extra export --extra gym playagents bench --steps 100
-      - run: uv run --locked --extra export --extra gym playagents compare --envs 16 --updates 1 --seeds 0
-      - run: uv run --locked --extra export --extra gym python examples/train_csharp.py
+      - run: uv sync --locked --all-extras
+      - run: uv run --locked --all-extras ruff check
+      - run: uv run --locked --all-extras ruff format --check
+      - run: uv run --locked --all-extras pytest -q
+      - run: uv run --locked --all-extras playagents bench --steps 100
+      - run: uv run --locked --all-extras playagents compare --envs 16 --updates 1 --seeds 0
+      - run: uv run --locked --all-extras python examples/train_csharp.py
         if: matrix.python == '3.12'
       - name: Exercise Studio in headless Chrome
         if: matrix.python == '3.12'
-        run: uv run --locked --extra export --extra gym --with playwright==1.66.1 python tools/verify_studio.py
+        run: uv run --locked --all-extras --with playwright==1.66.1 python tools/verify_studio.py
       - name: Test wheel outside the checkout
         if: matrix.python == '3.12'
         run: |
@@ -38,4 +38,4 @@ jobs:
           uv venv "$RUNNER_TEMP/rc"
           uv pip install --python "$RUNNER_TEMP/rc/bin/python" --no-deps dist/*.whl numpy
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/rc/bin/python" -c "from importlib.resources import files; assert all((files('playagents') / name).is_file() for name in ('studio.html','studio.js','studio.css','viewer.js','sample.json','playground.html','racing.rs'))"
+          "$RUNNER_TEMP/rc/bin/python" -c "from importlib.resources import files; assert all((files('playagents') / name).is_file() for name in ('studio.html','studio.js','studio.css','viewer.js','sample.json','playground.html','racing.rs','unity_schema.pb','NOTICE.txt'))"

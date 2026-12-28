@@ -1,6 +1,6 @@
 # PlayAgents
 
-Train game agents on a laptop. Compare PPO, A2C and SAC across four batched games or bring your own Gymnasium environment. Watch evaluations in a local dashboard, export actors to ONNX and test two official Unity players.
+Train game agents on a laptop. Compare PPO, A2C and SAC across four batched games or bring your own Gymnasium environment. Watch evaluations in a local dashboard, export actors to ONNX and train a prebuilt Unity player directly.
 
 ![PlayAgents Studio comparing two trained drivers on a matched circuit](examples/studio.png)
 
@@ -14,7 +14,7 @@ uv run --locked --extra export playagents studio
 
 Open [Studio](http://127.0.0.1:8765/) and click **Train agent**. Pause training to save a checkpoint, continue it as a new experiment, or compare a completed run with the sample. Download the actor, ONNX graph, training state, report and offline replay from **Run files**. The dashboard and training run locally. A normal installation uses Python and PyTorch. Rust and Unity are optional.
 
-[Developer guide and migration](GUIDE.md) · [Your game and Gymnasium](CUSTOM.md) · [Racing and Rust measurements](RACING.md) · [Unity Basic and 3DBall](unity/Basic.md) · [Release checklist](RELEASE.md)
+[Developer guide and migration](GUIDE.md) · [Your game and Gymnasium](CUSTOM.md) · [Racing and Rust measurements](RACING.md) · [Unity player guide](UNITY.md) · [Release checklist](RELEASE.md)
 
 ## Pursuit
 
@@ -22,7 +22,16 @@ Open [Studio](http://127.0.0.1:8765/) and click **Train agent**. Pause training 
 
 In **Pursuit**, each agent tries to stay inside the moving ring. The counters show ticks in range. Each panel uses the same starting positions and target trajectory. Rebuild this demo with `uv run examples/pursuit_replay.py`.
 
-Inspired by Unity ML-Agents. This independent project runs standalone. An [experimental Unity sample](unity/README.md) runs a standalone ONNX actor. [Train on the same C# Catch rules](unity/README.md#train-on-the-shared-c-rules) with .NET 10 without opening the editor. [Train PPO in the official ML-Agents Basic player](unity/Basic.md) without opening the editor.
+## Bring a Unity game
+
+Use a trusted headless build that exposes synchronous vector observations via the ML-Agents 1.5.0 protocol. Replace the sample path with the executable or macOS application.
+
+```sh
+uv run --locked --extra unity playagents unity ./MyGame.app --check-only
+uv run --locked --extra unity --extra export playagents unity ./MyGame.app --updates 40 --save agent.pt --onnx agent.onnx
+```
+
+The [player guide](UNITY.md) includes Basic, 3DBall and WallJump examples and the exact scope of the integration. In a [matched local profile](UNITY.md#matched-player-throughput) the direct bridge completed 1.83–1.90× as many player ticks per second as the reference Python client in 3DBall and Basic. No Editor setup is required for a prebuilt player. For custom game rules, [train the same C# Catch code](unity/README.md#train-on-the-shared-c-rules) with .NET 10. An [experimental Unity 6 sample](unity/README.md) covers Editor inference separately.
 
 ## More commands
 
@@ -118,11 +127,11 @@ The default simulation benchmark measured 202.5 million individual lane transiti
 ## Roadmap
 
 1. Run the Catch parity check in a licensed Unity editor and expand Basic stability tests.
-2. Verify observations, action masks, episode boundaries and inference round trips before claiming compatibility.
-3. Extend [Unity profiling](unity/Basic.md#profile-unity-exchanges) to separate transport from player execution.
+2. Extend testing to additional player and protocol versions.
+3. Profile transport and simulation separately on larger environments.
 
 ## Contributing
 
-Run `uv run pytest -q`, `uv run ruff check` and `uv run ruff format --check`. Include seeds, episode rules, hardware, sample budget and a baseline with performance changes. Small playable environments and reproducible failure cases are welcome.
+Run `uv run --locked --all-extras pytest -q`, `uv run ruff check` and `uv run ruff format --check`. Include seeds, episode rules, hardware, sample budget and a baseline with performance changes. Small playable environments and reproducible failure cases are welcome.
 
 [Apache 2.0](LICENSE)

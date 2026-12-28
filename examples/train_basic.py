@@ -59,15 +59,40 @@ def open_player(args, scene):
     if digest != "fbb7e54c6327a53f0b7dd615de49414af496e5f766ccc10f175d3731b32bb985":
         raise ValueError("expected the official mlagents-envs 1.1.0 wheel")
     sys.path.insert(0, str(args.api_wheel.resolve()))
+    from concurrent.futures import ThreadPoolExecutor
+
+    import grpc
+    from mlagents_envs import rpc_communicator as rpc
     from mlagents_envs.environment import ActionTuple, UnityEnvironment
     from mlagents_envs.side_channel.engine_configuration_channel import (
         EngineConfigurationChannel,
     )
 
+    # The reference client normally binds to all interfaces. Keep legacy
+    # comparison runs local, with exactly one player on this port.
+    class LocalRpc(rpc.RpcCommunicator):
+        def create_server(self):
+            self.pool = ThreadPoolExecutor(max_workers=1)
+            self.server = grpc.server(self.pool, options=(("grpc.so_reuseport", 0),))
+            self.unity_to_external = rpc.UnityToExternalServicerImplementation()
+            rpc.add_UnityToExternalProtoServicer_to_server(
+                self.unity_to_external, self.server
+            )
+            self.server.add_insecure_port(f"127.0.0.1:{self.port}")
+            self.server.start()
+            self.is_open = True
+
+        def close(self):
+            super().close()
+            self.pool.shutdown(wait=True)
+
+    class LocalPlayer(UnityEnvironment):
+        _get_communicator = staticmethod(LocalRpc)
+
     torch.set_num_threads(1)
     channel = EngineConfigurationChannel()
     channel.set_configuration_parameters(time_scale=50)
-    env = UnityEnvironment(
+    env = LocalPlayer(
         args.player,
         seed=args.seed,
         no_graphics=True,
