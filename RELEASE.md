@@ -11,4 +11,10 @@ The release candidate is for local testing before public distribution. Keep the 
 - [x] Extend Unity beyond Basic with another official player scene. Verify observations, actions, resets and measured performance. Keep unverified Editor features experimental.
 - [x] Local Studio with live progress, experiment controls, curves, saved models and matched replay. Test desktop and mobile interactions.
 - [x] README, quickstart, migration guide, architecture, benchmark methodology, demo media and contribution guide.
-- [ ] Green CI, clean wheel installation, CLI and browser smoke checks, ONNX parity, clean checkout reproduction and a local RC bundle with manual test instructions.
+- [x] Green CI, clean wheel installation, CLI and browser smoke checks, ONNX parity, clean checkout reproduction and a local RC bundle with manual test instructions.
+
+## 0.3.0rc1 local test handoff
+
+Code revision 25e790a passed the Linux CI matrix and all 46 tests on the development Mac from a fresh clone. Both wheel builds produced SHA-256 `9da5048fe660d594ca05b6c52f5206848153030b41872ee1ba61d875847a7cff`. The installed wheel trained and exported Racing, and the extracted macOS test bundle launched the dashboard. Chrome checks covered desktop and a 390-pixel viewport. No external distribution was published.
+
+Before a stable public release, verify the unsigned installer workflow on another machine, review dependency compatibility, and test intended target platforms. The Unity Editor sample is experimental. Only prebuilt Basic and 3DBall players were validated.
