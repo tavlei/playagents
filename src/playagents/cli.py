@@ -175,7 +175,18 @@ def main():
     mode.add_argument("--save")
     mode.add_argument("--load")
     studio = cmds.add_parser("studio", help="Launch local experiment dashboard")
-    studio.add_argument("--port", type=int, default=8765)
+    studio.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="Loopback port or 0 to choose an available port",
+    )
+    studio.add_argument(
+        "--open",
+        dest="open_browser",
+        action="store_true",
+        help="Open Studio in the default browser, or reuse the active session for this runs folder",
+    )
     studio.add_argument("--runs", type=Path, default=Path("runs"))
     playground = cmds.add_parser(
         "playground", help="Train both policies and write a standalone Pursuit demo"
@@ -241,7 +252,7 @@ def run(args, parser):
     if args.command == "studio":
         from .studio import serve
 
-        serve(args.runs, args.port)
+        serve(args.runs, args.port, open_browser=args.open_browser)
         return
     if args.command == "imitate":
         from . import imitate_cli

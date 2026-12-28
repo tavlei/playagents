@@ -4,7 +4,7 @@ version = "0.3.0rc1"
 description = "Batched game simulation and reinforcement learning experiments"
 requires-python = ">=3.11,<3.14"
 license = "Apache-2.0"
-dependencies = ["numpy>=2", "torch>=2.6"]
+dependencies = ["filelock>=3.16", "numpy>=2", "torch>=2.6"]
 
 [project.scripts]
 playagents = "playagents.cli:main"

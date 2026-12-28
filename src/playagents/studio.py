@@ -54,6 +54,8 @@ def server(studio, port):
                     template().replace("__TOKEN__", token).encode(),
                     "text/html; charset=utf-8",
                 )
+            if self.path == "/session":
+                return self.send(200, json.dumps({"instance": instance}).encode())
             if self.path == "/runs":
                 with studio.lock:
                     version = f'"{instance}-{studio.revision}"'
@@ -117,19 +119,25 @@ def server(studio, port):
         def log_message(self, *args):
             pass
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    http = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    http.studio_instance = instance
+    return http
 
 
-def serve(folder, port=8765):
-    studio = Studio(folder)
-    with server(studio, port) as http:
-        print(
-            f"Studio: http://127.0.0.1:{http.server_port}/  Runs: {studio.folder.resolve()}",
-            flush=True,
-        )
-        try:
-            http.serve_forever()
-        except KeyboardInterrupt:
-            if studio.worker and studio.busy:
-                studio.pause_requested.set()
-                studio.worker.join(timeout=15)
+def serve(folder, port=8765, *, open_browser=False):
+    from .studio_session import session
+
+    if not 0 <= port <= 65535:
+        raise ValueError("port must be between 0 and 65535")
+    with session(folder, open_browser) as announce:
+        if announce is None:
+            return
+        studio = Studio(folder)
+        with server(studio, port) as http:
+            announce(http)
+            try:
+                http.serve_forever()
+            except KeyboardInterrupt:
+                if studio.worker and studio.busy:
+                    studio.pause_requested.set()
+                    studio.worker.join()
