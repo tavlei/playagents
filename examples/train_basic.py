@@ -87,6 +87,13 @@ def main():
     from mlagents_envs.side_channel.engine_configuration_channel import (
         EngineConfigurationChannel,
     )
+    from mlagents_envs.timers import get_timer_root
+
+    def exchange_clock():
+        step = get_timer_root().children.get("UnityEnvironment.step")
+        if step is None:
+            return 0.0
+        return step.children["communicator.exchange"].total
 
     torch.set_num_threads(1)
     channel = EngineConfigurationChannel()
@@ -103,7 +110,7 @@ def main():
         side_channels=[channel],
     )
     try:
-        game = Basic(env, ActionTuple)
+        game = Basic(env, ActionTuple, exchange_clock=exchange_clock)
         rng = np.random.default_rng(args.seed)
         baseline = evaluate(game, lambda _: rng.integers(3, size=1))
         trials = []
@@ -115,6 +122,7 @@ def main():
                 game, seed=seed, updates=args.updates, steps=64, timings=phases
             )
             completed = game.episodes - before
+            exchanges = game.exchanges
             validation = evaluate(game, candidate.act)
             trials.append(
                 {
@@ -122,6 +130,7 @@ def main():
                     "training_episodes": completed,
                     "loop_seconds": phases,
                     "validation": validation,
+                    "unity_exchanges": exchanges,
                 }
             )
             if validation["episodes"] == 10 and validation["mean_return"] > best_return:

@@ -54,3 +54,23 @@ For the control use `--updates 60 --restarts 1` and separate output paths. Each 
 | Three short runs | 0.071, 0.935, 0.071 | 3 | 0.930 | 0.930 | 70/70 |
 
 This comparison deliberately revisits a weak seed. Two of the three short runs still found the lower reward. The result supports keeping multiple candidates for this example and does not establish a general benefit across games or seeds.
+
+## Profile Unity exchanges
+
+Run the three-candidate command above and summarize the generated report.
+
+```sh
+python3 examples/summarize_basic.py dist/basic/selected.json
+```
+
+The adapter samples the ML-Agents 1.1.0 cumulative timer for `UnityEnvironment.step → communicator.exchange` before and after each Unity step. One decision produces an ongoing or terminal exchange. After a terminal with no new decision, the adapter makes one extra exchange to obtain the next agent's observation. The report calls this extra exchange **respawn**. Counts exclude initialization, explicit resets and evaluation.
+
+| Exchange | Calls per run | Mean ms, run 1 / 2 | Share of training loop, run 1 / 2 |
+| --- | ---: | ---: | ---: |
+| Ongoing | 3,028 | 0.576 / 0.567 | 23.48% / 23.56% |
+| Terminal | 812 | 0.596 / 0.595 | 6.52% / 6.62% |
+| Respawn | 812 | 5.385 / 5.332 | 58.87% / 59.36% |
+
+[Run 1](../benchmarks/basic-exchanges-1.json) and [run 2](../benchmarks/basic-exchanges-2.json) repeated the same seeds on Apple M5 with the Intel macOS player under Rosetta. Each trained for 3,840 decisions and reproduced the same selected policy score of 0.930. The denominator includes policy sampling, rollout bookkeeping, optimization and all environment steps. Exchange times are already included in the simulation phase. Do not add them again.
+
+The timer combines transport and waiting for Unity. It cannot isolate engine physics or pure network latency. Short episodes amplify the relative cost of getting a fresh decision. Profile episode turnover in the player before considering a native backend.

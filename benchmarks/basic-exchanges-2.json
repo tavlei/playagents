@@ -1,0 +1,118 @@
+{
+  "seed": 2,
+  "selected_seed": 3,
+  "trials": [
+    {
+      "seed": 2,
+      "training_episodes": 362,
+      "loop_seconds": {
+        "simulation": 2.845374051714316,
+        "policy": 0.1087089809589088,
+        "rollout": 0.013822426553815603,
+        "optimization": 0.03682829323224723
+      },
+      "validation": {
+        "episodes": 10,
+        "mean_return": 0.07100000400096178,
+        "positive": 10
+      },
+      "unity_exchanges": {
+        "ongoing": {
+          "calls": 918,
+          "seconds": 0.531667867442593
+        },
+        "terminal": {
+          "calls": 362,
+          "seconds": 0.2154003344476223
+        },
+        "respawn": {
+          "calls": 362,
+          "seconds": 1.9862863749731332
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "training_episodes": 151,
+      "loop_seconds": {
+        "simulation": 1.5883582741953433,
+        "policy": 0.09406050434336066,
+        "rollout": 0.01270384481176734,
+        "optimization": 0.028567208908498287
+      },
+      "validation": {
+        "episodes": 10,
+        "mean_return": 0.935000010766089,
+        "positive": 10
+      },
+      "unity_exchanges": {
+        "ongoing": {
+          "calls": 1129,
+          "seconds": 0.623591833980754
+        },
+        "terminal": {
+          "calls": 151,
+          "seconds": 0.08866196149028838
+        },
+        "respawn": {
+          "calls": 151,
+          "seconds": 0.7812838363461196
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "training_episodes": 299,
+      "loop_seconds": {
+        "simulation": 2.413415449904278,
+        "policy": 0.10789326741360128,
+        "rollout": 0.014129114104434848,
+        "optimization": 0.029462333535775542
+      },
+      "validation": {
+        "episodes": 10,
+        "mean_return": 0.07100000400096178,
+        "positive": 10
+      },
+      "unity_exchanges": {
+        "ongoing": {
+          "calls": 981,
+          "seconds": 0.5628760145045817
+        },
+        "terminal": {
+          "calls": 299,
+          "seconds": 0.17902058316394687
+        },
+        "respawn": {
+          "calls": 299,
+          "seconds": 1.5617937040515244
+        }
+      }
+    }
+  ],
+  "onnx": {
+    "episodes": 10,
+    "mean_return": 0.9300000108778477,
+    "positive": 10,
+    "matched_actions": 70
+  },
+  "behavior": "Basic?team=0",
+  "training_steps": 3840,
+  "training_episodes": 812,
+  "loop_seconds": {
+    "simulation": 6.847147775813937,
+    "policy": 0.31066275271587074,
+    "rollout": 0.04065538547001779,
+    "optimization": 0.09485783567652106
+  },
+  "random": {
+    "episodes": 10,
+    "mean_return": -0.027999988570809365,
+    "positive": 3
+  },
+  "ppo": {
+    "episodes": 10,
+    "mean_return": 0.9300000108778477,
+    "positive": 10
+  }
+}

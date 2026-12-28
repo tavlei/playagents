@@ -86,3 +86,45 @@ def test_bad_action_never_sent():
         with pytest.raises(ValueError):
             game.step(np.array(a))
     assert not scene.actions
+
+
+@pytest.mark.parametrize("delayed", [True, False])
+def test_exchange_clock_separates_terminal_and_respawn(delayed):
+    frames = [(Steps(5), Steps()), (Steps() if delayed else Steps(6), Steps(5, 0.99))]
+    if delayed:
+        frames.append((Steps(6), Steps()))
+    scene = Scene(*frames)
+    # Include cumulative time from a prior trial and gaps between actions.
+    clock = iter([40.0, 41.0, 50.0, 52.0, 52.0, 56.0])
+    game = Basic(scene, SimpleNamespace, exchange_clock=lambda: next(clock))
+    game.reset()
+    game.step(np.array([0]))
+    game.step(np.array([1]))
+    profile = game.exchanges
+    game.reset()
+    assert profile["ongoing"] == {"calls": 1, "seconds": 1.0}
+    assert profile["terminal"] == {"calls": 1, "seconds": 2.0}
+    assert profile["respawn"] == {
+        "calls": int(delayed),
+        "seconds": 4.0 if delayed else 0.0,
+    }
+    assert all(row == {"calls": 0, "seconds": 0.0} for row in game.exchanges.values())
+
+
+def test_exchange_summary_matches_recorded_runs():
+    import json
+    import runpy
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    summarize = runpy.run_path(str(root / "examples/summarize_basic.py"))["summarize"]
+    for run, share in [(1, 58.87), (2, 59.36)]:
+        report = json.loads(
+            (root / f"benchmarks/basic-exchanges-{run}.json").read_text()
+        )
+        rows = summarize(report)
+        assert rows["respawn"]["loop_percent"] == share
+        assert rows["respawn"]["calls"] == 812
+        report["training_steps"] += 1
+        with pytest.raises(ValueError, match="decision count"):
+            summarize(report)
