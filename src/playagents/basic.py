@@ -6,11 +6,28 @@ import numpy as np
 class Basic:
     size, features, actions = 1, 20, 3
 
-    def __init__(self, env, action_tuple):
+    def __init__(self, env, action_tuple, *, exchange_clock=None):
         self.env = env
         self.action_tuple = action_tuple
         self.name = None
         self.episodes = 0
+        self.exchange_clock = exchange_clock
+        self.exchanges = {}
+
+    def _advance(self, *, respawn=False):
+        """Attribute the upstream cumulative exchange timer to one Unity step."""
+        clock = self.exchange_clock
+        if clock is not None:
+            start = clock()
+        self.env.step()
+        decision, terminal = self.env.get_steps(self.name)
+        if clock is not None:
+            elapsed = clock() - start
+            kind = "respawn" if respawn else "terminal" if len(terminal) else "ongoing"
+            totals = self.exchanges[kind]
+            totals["calls"] += 1
+            totals["seconds"] += elapsed
+        return decision, terminal
 
     def _decision(self, steps):
         if len(steps) != 1 or steps.obs[0].shape != (1, 20):
@@ -23,6 +40,10 @@ class Basic:
         return steps.obs[0].astype(np.float32, copy=True)
 
     def reset(self):
+        self.exchanges = {
+            key: {"calls": 0, "seconds": 0.0}
+            for key in ("ongoing", "terminal", "respawn")
+        }
         self.env.reset()
         names = list(self.env.behavior_specs)
         if len(names) != 1 or names[0].split("?")[0] != "Basic":
@@ -53,8 +74,7 @@ class Basic:
             self.name,
             self.action_tuple(discrete=actions.astype(np.int32).reshape(1, 1)),
         )
-        self.env.step()
-        decision, terminal = self.env.get_steps(self.name)
+        decision, terminal = self._advance()
         done = bool(len(terminal))
         source = terminal if done else decision
         if len(source) != 1 or int(source.agent_id[0]) != self.agent:
@@ -65,8 +85,7 @@ class Basic:
                 raise ValueError("time-limit bootstrapping unsupported")
             self.episodes += 1
             if not len(decision):
-                self.env.step()
-                decision, extra = self.env.get_steps(self.name)
+                decision, extra = self._advance(respawn=True)
                 if len(extra):
                     raise ValueError("expected a fresh decision after terminal")
         return self._decision(decision), reward, np.array([done])
