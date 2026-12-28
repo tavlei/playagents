@@ -41,6 +41,7 @@ def exercise():
         "playground.html",
         "racing.rs",
         "unity_schema.pb",
+        "PortableActor.cs",
         "NOTICE.txt",
     ):
         check((files("playagents") / name).is_file(), f"Missing wheel resource {name}")
@@ -70,6 +71,8 @@ def exercise():
         continued["mean_laps"] == summary["mean_laps"],
         "Saved actor did not reproduce evaluation",
     )
+    run("export", "driver.pt", "driver.zip", "--game", "racing")
+    check(Path("driver.zip").stat().st_size > 0, "Missing C# kit")
     env = pa.make("racing", 1)
     state = env.reset()
     expected = pa.load("driver.pt", env).act(state)

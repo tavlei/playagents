@@ -8,6 +8,7 @@ import numpy as np
 
 from . import api
 from .export import export_onnx
+from .portable import export_csharp
 from .unity import from_unity
 from .unity_transport import executable
 from .validation import check_game
@@ -45,6 +46,7 @@ def register(commands, positive, seed_value):
     parser.add_argument(
         "--onnx", help="Export the actor and compare ONNX actions during evaluation"
     )
+    parser.add_argument("--csharp", help="Save a portable C# .zip kit")
     parser.add_argument("--logs", help="Keep player logs in this directory")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check-only", action="store_true")
@@ -152,7 +154,7 @@ def evaluate(game, steps, actor=None, replay=None):
 
 
 def run(args):
-    if args.check_only and (args.onnx or args.algo):
+    if args.check_only and (args.onnx or args.csharp or args.algo):
         raise ValueError("--check-only cannot train or export")
     if args.load and args.algo:
         raise ValueError("--algo applies only to training")
@@ -173,6 +175,8 @@ def run(args):
         >= 2**31
     ):
         raise ValueError("Unity needs nonnegative signed 32-bit seeds")
+    if args.csharp and Path(args.csharp).suffix.lower() != ".zip":
+        raise ValueError("choose a .zip path for the C# kit")
     if args.onnx:
         if Path(args.onnx).suffix.lower() != ".onnx":
             raise ValueError("choose an .onnx output file")
@@ -183,9 +187,11 @@ def run(args):
                 "--onnx requires the export extra with ONNX and ONNX Runtime"
             )
     paths = [Path(executable(args.player))]
-    paths.extend(Path(p).resolve() for p in (args.save, args.load, args.onnx) if p)
+    paths.extend(
+        Path(p).resolve() for p in (args.save, args.load, args.onnx, args.csharp) if p
+    )
     if len(set(paths)) != len(paths):
-        raise ValueError("choose separate player, actor and ONNX files")
+        raise ValueError("choose separate player and model files")
 
     with TemporaryDirectory() as temp:
         logs = Path(args.logs or temp)
@@ -256,6 +262,8 @@ def run(args):
             api.save(actor, args.save)
         if args.onnx:
             export_onnx(actor, game, args.onnx)
+        if args.csharp:
+            export_csharp(actor, game, args.csharp)
         replay = Replay(args.onnx) if args.onnx else None
         for label, policy in [("random", None), ("actor", actor)]:
             with launch(label, args.eval_seed) as test:

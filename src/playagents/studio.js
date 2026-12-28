@@ -52,6 +52,7 @@ const fileNames = {
   "drive-ridge.json": "Ridge drive",
   "actor.pt": "PyTorch",
   "actor.onnx": "ONNX",
+  "csharp.zip": "C# kit",
   "training.ckpt": "Checkpoint",
   "run.json": "Report",
   "race.html": "Replay",

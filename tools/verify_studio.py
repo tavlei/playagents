@@ -101,7 +101,7 @@ def exercise(page, url, folder):
     assert page.locator("#compare").input_value() == original
     page.select_option("#track", "1")
     snap("racing")
-    for name in ("PyTorch", "ONNX", "Report", "Checkpoint", "Replay"):
+    for name in ("PyTorch", "ONNX", "C# kit", "Report", "Checkpoint", "Replay"):
         with page.expect_download() as download:
             page.locator("#files a").get_by_text(name, exact=True).click()
         file = folder / download.value.suggested_filename

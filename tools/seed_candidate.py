@@ -4,6 +4,7 @@ import json
 import platform
 import shutil
 import sys
+import zipfile
 from importlib.metadata import version
 from pathlib import Path
 
@@ -33,6 +34,10 @@ def seed(studio, game, algo, count):
         raise RuntimeError(f"{game} incomplete training state")
     obs = pa.make(game, num_envs=16, seed=908).reset()
     np.testing.assert_array_equal(pa.load(ckpt, game).act(obs), actor.act(obs))
+    with zipfile.ZipFile(directory / "csharp.zip") as kit:
+        header = json.loads(kit.read("policy.json"))
+        if header["features"] != obs.shape[1] or kit.testzip() is not None:
+            raise RuntimeError(f"{game} C# kit is incomplete")
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     session = ort.InferenceSession(
@@ -96,6 +101,7 @@ def main():
             "Training files contain all 40 blocks",
             "Checkpoint and actor controls match on 16 lanes",
             "ONNX controls match on 16 lanes within 1e-5 or exact discrete action",
+            "C# kits have matching feature counts and intact files",
             "Studio history reopens",
         ],
     }

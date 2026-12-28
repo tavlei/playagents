@@ -15,7 +15,7 @@ The release candidate is for local testing before public distribution. Keep the 
 
 ## 0.3.0rc2
 
-Changes since the first candidate include resumable built-in training, a four-game Studio, time trials, behavior cloning, Gymnasium and direct ML-Agents player support. The Python wheel targets 3.11–3.13. The test archive uses Python 3.12 with a pinned local runtime. It uses CPU PyTorch and includes no Unity player.
+Changes since the first candidate include resumable built-in training, a four-game Studio, time trials, behavior cloning, Gymnasium, direct ML-Agents player support and [standalone C# actors](CSHARP.md). The Python wheel targets 3.11–3.13. The test archive uses Python 3.12 with a pinned local runtime. It uses CPU PyTorch and includes no Unity player.
 
 ### Local build
 

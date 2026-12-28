@@ -223,7 +223,9 @@ def main():
     test.add_argument("checkpoint")
     export = cmds.add_parser("export", help="Export an actor for inference")
     export.add_argument("checkpoint")
-    export.add_argument("output")
+    export.add_argument(
+        "output", help="Use .onnx for an ONNX graph or .zip for the C# kit"
+    )
     sweep = cmds.add_parser("compare", help="Run matched PPO and A2C trials on Pursuit")
     sweep.add_argument("--seeds", type=seed_value, nargs="+", default=[0, 1, 2])
     for cmd in (bench, fit, test, export):
@@ -358,14 +360,20 @@ def run(args, parser):
             parser.error(str(error))
         if args.command == "export":
             if (
-                Path(args.output).suffix.lower() != ".onnx"
+                Path(args.output).suffix.lower() not in (".onnx", ".zip")
                 or Path(args.output).resolve() == Path(args.checkpoint).resolve()
             ):
-                parser.error("choose a separate .onnx output file")
+                parser.error("choose a separate .onnx or .zip output file")
             from .export import export_onnx
+            from .portable import export_csharp
 
+            writer = (
+                export_csharp
+                if Path(args.output).suffix.lower() == ".zip"
+                else export_onnx
+            )
             try:
-                export_onnx(model, GAMES[args.game], args.output)
+                writer(model, GAMES[args.game], args.output)
             except ImportError:
                 parser.error("Install the export extra with uv sync --extra export")
         data = api.evaluate(model, args.game)

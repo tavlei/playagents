@@ -38,7 +38,7 @@ One training block contains 32 ticks per lane. Discrete games default to PPO and
 
 Two new player launches compare random actions against the chosen actor. Both receive the same evaluation seed, 1700 by default. Physics may vary across launches. `return_per_lane` includes all rewards over the fixed budget. `mean_completed_return` only counts completed episodes and is null if none ended. The terminal and truncation counts distinguish failures in 3DBall from time limits. The same interpretation of terminals will not apply to every game.
 
-With `--onnx`, ONNX Runtime supplies the actions for the actor evaluation. PlayAgents checks each discrete decision against PyTorch after masking, or checks continuous controls within absolute tolerance 0.00001. The graph has one observation input and emits logits or normalized actions, one agent at a time. Inference runs in Python. The graph does not include ML-Agents Behavior Parameters metadata. Editor inference is a [separate experimental sample](unity/README.md).
+Use `--csharp agent.zip` for a [portable C# implementation](CSHARP.md) with its weights. With `--onnx`, ONNX Runtime supplies the actions for the actor evaluation. PlayAgents checks each discrete decision against PyTorch after masking, or checks continuous controls within absolute tolerance 0.00001. The graph has one observation input and emits logits or normalized actions, one agent at a time. Inference runs in Python. The graph does not include ML-Agents Behavior Parameters metadata. Editor inference is a [separate experimental sample](unity/README.md).
 
 ## Python API
 

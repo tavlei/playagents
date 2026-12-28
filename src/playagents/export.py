@@ -6,6 +6,14 @@ from .checkpoints import atomic_file
 
 
 def layers(model, actions):
+    if getattr(model, "continuous", False):
+        expected = 2 * actions
+    elif hasattr(model, "value"):
+        expected = actions
+    else:
+        expected = actions + 1
+    if model.net[4].out_features != expected:
+        raise ValueError("actor output dimensions do not match game actions")
     for i in (0, 2, 4):
         layer = model.net[i]
         weight = layer.weight.detach().cpu().numpy()
@@ -22,6 +30,11 @@ def export_onnx(model, game, path):
     from onnx import TensorProto, helper, numpy_helper
 
     continuous = getattr(model, "continuous", False)
+    if (
+        continuous != bool(getattr(game, "continuous", False))
+        or model.net[0].in_features != game.features
+    ):
+        raise ValueError("actor and game schemas are incompatible")
     output = "actions" if continuous else "logits"
     nodes = []
     parameters = []

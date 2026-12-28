@@ -9,7 +9,7 @@ Install [uv](https://docs.astral.sh/uv/). Choose **Start.command** on macOS, **S
 1. Finish a race and train on your best drive. Check the new model against its parent on the same course. A single demonstration often generalizes poorly.
 2. Start a new SAC run with 64 cars and 80 blocks. Pause training, then continue for 20 more blocks as a separate run. Verify both runs are available.
 3. In Pursuit or Formation train PPO and A2C with the same seed. Compare traces and learning curves.
-4. Download the actor, checkpoint and offline replay from a completed RL experiment. Restart Studio and check the run history. Behavior cloning keeps the demonstrations in place of a resumable checkpoint.
+4. Download the actor, C# kit, checkpoint and offline replay from a completed RL experiment. Restart Studio and check the run history. Behavior cloning keeps the demonstrations in place of a resumable checkpoint.
 
 This local test candidate includes the wheel, source distribution, examples and checksums. Check **SHA256SUMS** before changing any runs. Use only trusted actors, checkpoints and executables. Prebuilt Unity players are separate downloads. Editor-side inference remains experimental.
 

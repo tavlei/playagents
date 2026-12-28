@@ -1,0 +1,44 @@
+{
+  "Basic": {
+    "scene": "Basic",
+    "seed": 1700,
+    "csharp_decisions": 256,
+    "max_action_error": 0.0,
+    "evaluation": {
+      "transitions": 256,
+      "return_per_lane": 33.440000392496586,
+      "episodes": 36,
+      "mean_completed_return": 0.9300000108778477,
+      "truncations": 0,
+      "terminals": 36
+    }
+  },
+  "3DBall": {
+    "scene": "3DBall",
+    "seed": 1700,
+    "csharp_decisions": 3072,
+    "max_action_error": 1.8454738892614841e-07,
+    "evaluation": {
+      "transitions": 3072,
+      "return_per_lane": 25.600000381469727,
+      "episodes": 0,
+      "mean_completed_return": null,
+      "truncations": 0,
+      "terminals": 0
+    }
+  },
+  "WallJump": {
+    "scene": "WallJump",
+    "seed": 1700,
+    "csharp_decisions": 3072,
+    "max_action_error": 0.0,
+    "evaluation": {
+      "transitions": 3072,
+      "return_per_lane": -0.9432291891910912,
+      "episodes": 17,
+      "mean_completed_return": -0.9651470646837398,
+      "truncations": 0,
+      "terminals": 17
+    }
+  }
+}
