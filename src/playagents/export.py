@@ -21,6 +21,8 @@ def export_onnx(model, game, path):
     import onnx
     from onnx import TensorProto, helper, numpy_helper
 
+    continuous = getattr(model, "continuous", False)
+    output = "actions" if continuous else "logits"
     nodes = []
     parameters = []
     previous = "observations"
@@ -34,11 +36,17 @@ def export_onnx(model, game, path):
         )
         terminal = index == 2
         nodes.append(
-            helper.make_node("Gemm", [previous, w, b], ["logits" if terminal else out])
+            helper.make_node(
+                "Gemm",
+                [previous, w, b],
+                ["logits" if terminal and not continuous else out],
+            )
         )
         if not terminal:
             previous = f"activation{index}"
             nodes.append(helper.make_node("Tanh", [out], [previous]))
+    if continuous:
+        nodes.append(helper.make_node("Tanh", [out], [output]))
     graph = helper.make_graph(
         nodes,
         "PlayAgents",
@@ -47,7 +55,7 @@ def export_onnx(model, game, path):
                 "observations", TensorProto.FLOAT, [1, game.features]
             )
         ],
-        [helper.make_tensor_value_info("logits", TensorProto.FLOAT, [1, game.actions])],
+        [helper.make_tensor_value_info(output, TensorProto.FLOAT, [1, game.actions])],
         parameters,
     )
     actor = helper.make_model(

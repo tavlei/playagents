@@ -71,6 +71,7 @@ def train(
     *,
     algo="ppo",
     timings=None,
+    callback=None,
 ):
     """A2C uses a single full-rollout gradient step. epochs and batch apply to PPO."""
     if algo not in ("ppo", "a2c"):
@@ -85,7 +86,7 @@ def train(
     count = steps * game.size
     if algo == "a2c":
         epochs, batch = 1, count
-    for _ in range(updates):
+    for update in range(updates):
         started = perf_counter()
         sim = policy_time = 0.0
         samples = []
@@ -143,6 +144,8 @@ def train(
                 nn.utils.clip_grad_norm_(model.parameters(), 0.5)
                 opt.step()
         phases["optimization"] += perf_counter() - collected
+        if callback and ((update + 1) * steps % 32 == 0 or update + 1 == updates):
+            callback((update + 1) * steps, model)
     if timings is not None:
         timings.update(phases)
     return model.eval()

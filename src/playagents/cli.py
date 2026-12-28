@@ -7,10 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
+from . import api
+from .api import GAMES
+from .api import load as load_model
 from .game import Catch
 from .pursuit import Pursuit, evaluate
-
-GAMES = {"catch": Catch, "pursuit": Pursuit}
 
 
 def score(policy):
@@ -30,7 +31,12 @@ def score(policy):
 def benchmark(size, steps, seed, game_type=Catch):
     game = game_type(size, seed)
     # Fixed action stream keeps policy inference and RNG for actions outside timing.
-    actions = np.random.default_rng(seed).integers(game.actions, size=(64, size))
+    rng = np.random.default_rng(seed)
+    actions = (
+        rng.uniform(-1, 1, (64, size, 2))
+        if getattr(game, "continuous", False)
+        else rng.integers(game.actions, size=(64, size))
+    )
 
     def run(n):
         for i in range(n):
@@ -57,23 +63,14 @@ def positive(value):
     return int(value)
 
 
-def experiment(game, algo, envs, seed, updates):
+def experiment(game, algo, envs, seed, updates, backend="python"):
     import torch
 
-    from .ppo import train
-
-    torch.set_num_threads(1)
-    steps = 32 if algo == "ppo" else 4
     phases = {}
+    env = api.make(game, envs, seed, backend)
+    steps = {"ppo": 32, "a2c": 4, "sac": 1}[algo]
     start = time.perf_counter()
-    model = train(
-        GAMES[game](envs, seed),
-        seed=seed,
-        updates=updates * 32 // steps,
-        steps=steps,
-        algo=algo,
-        timings=phases,
-    )
+    model = api.train(env, algo, updates, seed, timings=phases)
     elapsed = time.perf_counter() - start
     total = envs * updates * 32
     result = {
@@ -87,23 +84,8 @@ def experiment(game, algo, envs, seed, updates):
             k: round(100 * v / sum(phases.values()), 2) for k, v in phases.items()
         },
     }
-    result.update((score if game == "catch" else evaluate)(model.act))
+    result.update(api.evaluate(model, game))
     return model, result
-
-
-def load_model(path, game):
-    import torch
-
-    from .ppo import Policy, SplitPolicy
-
-    state = torch.load(path, map_location="cpu", weights_only=True)
-    kind = SplitPolicy if "value.0.weight" in state else Policy
-    cls = GAMES[game]
-    if state["net.0.weight"].shape[1] != cls.features:
-        raise ValueError("checkpoint does not match --game")
-    model = kind(cls.features, cls.actions)
-    model.load_state_dict(state)
-    return model.eval()
 
 
 def compare(envs, updates, seeds):
@@ -139,7 +121,7 @@ def main():
     bench.add_argument("--steps", type=positive, default=2000)
     fit = cmds.add_parser("train")
     fit.add_argument("--save")
-    fit.add_argument("--algo", choices=("ppo", "a2c"), default="ppo")
+    fit.add_argument("--algo", choices=("ppo", "a2c", "sac"))
     test = cmds.add_parser("eval")
     test.add_argument("checkpoint")
     export = cmds.add_parser("export", help="Export an actor for inference")
@@ -150,6 +132,7 @@ def main():
     for cmd in (bench, fit, test, export):
         cmd.add_argument("--game", choices=GAMES, default="catch")
     for cmd in (bench, fit):
+        cmd.add_argument("--backend", choices=("python", "rust"), default="python")
         cmd.add_argument("--seed", type=int, default=0)
     for cmd in (fit, sweep, playground):
         cmd.add_argument(
@@ -170,13 +153,25 @@ def main():
             parser.error(str(error))
         data = {"file": str(Path(args.output).resolve())}
     elif args.command == "bench":
-        data = benchmark(args.envs, args.steps, args.seed, GAMES[args.game])
+        try:
+            data = benchmark(
+                args.envs,
+                args.steps,
+                args.seed,
+                lambda n, seed: api.make(args.game, n, seed, args.backend),
+            )
+        except (ValueError, RuntimeError) as error:
+            parser.error(str(error))
     elif args.command == "compare":
         data = compare(args.envs, args.updates, args.seeds)
     elif args.command == "train":
-        model, data = experiment(
-            args.game, args.algo, args.envs, args.seed, args.updates
-        )
+        args.algo = args.algo or ("sac" if args.game == "racing" else "ppo")
+        try:
+            model, data = experiment(
+                args.game, args.algo, args.envs, args.seed, args.updates, args.backend
+            )
+        except (ValueError, RuntimeError) as error:
+            parser.error(str(error))
         if args.save:
             import torch
 
@@ -208,5 +203,5 @@ def main():
                 export_onnx(model, GAMES[args.game], args.output)
             except ImportError:
                 parser.error("Install the export extra with uv sync --extra export")
-        data = (score if args.game == "catch" else evaluate)(model.act)
+        data = api.evaluate(model, args.game)
     print(json.dumps({**vars(args), **data}, indent=2))
