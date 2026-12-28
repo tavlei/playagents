@@ -20,3 +20,4 @@ dist/
 !/unity/README.md
 !/unity/Basic.md
 /runs/
+*.ckpt

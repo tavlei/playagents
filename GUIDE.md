@@ -17,7 +17,7 @@ Studio serializes training jobs, runs on CPU and listens only on 127.0.0.1. Keep
 | formation | PPO, A2C | two agents simultaneously in assigned slots |
 | racing | SAC | laps, return and off-road fraction |
 
-Pass an even lane count for Formation. Adjacent lanes share a game. For example, 128 lanes train 64 teams. Model files contain inference weights. Load only trusted files.
+Pass an even lane count for Formation. Adjacent lanes share a game. For example, 128 lanes train 64 teams. Actor files written with `--save` contain inference weights. Load only trusted files.
 
 ```python
 import playagents as pa
@@ -28,6 +28,27 @@ pa.save(policy, "pursuit.pt")
 restored = pa.load("pursuit.pt", "pursuit")
 print(pa.evaluate(restored, "pursuit"))
 ```
+
+## Interrupt and continue training
+
+```sh
+uv run playagents train --game racing --envs 64 --updates 20 --checkpoint run.ckpt --checkpoint-every 5
+uv run playagents resume run.ckpt --updates 20 --checkpoint continued.ckpt --save actor.pt
+uv run playagents eval continued.ckpt --game racing
+```
+
+The resumed run adds 20 blocks to the number already completed. Both `eval` and `export` accept an actor or training file. Only full training files support `resume`. By default each checkpoint is replaced atomically every ten blocks and once at completion. An interruption before the first checkpoint cannot be recovered. To update a training file in place specify it as both the resume source and the checkpoint destination. Use a separate actor path.
+
+```python
+import playagents as pa
+
+env = pa.make("racing", num_envs=64, seed=3)
+pa.train(env, seed=3, updates=20, checkpoint="run.ckpt", checkpoint_every=5)
+print(pa.checkpoint_info("run.ckpt"))
+policy = pa.resume("run.ckpt", updates=20, checkpoint="continued.ckpt")
+```
+
+Snapshots cover the four built-in games on CPU. They include the environment, RNGs, networks, optimizer state and, for SAC, both critics, target weights and populated replay rows. Restore on the same software stack and backend for exact comparisons. The Rust backend still needs a compiler. Do not load untrusted files. Custom environments and live Unity processes require their own snapshot protocol.
 
 ## Architecture
 

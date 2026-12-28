@@ -1,8 +1,8 @@
-"""Export greedy discrete actors without the training-only value head."""
-
-from pathlib import Path
+"""Export discrete and continuous actors without the training-only value head."""
 
 import numpy as np
+
+from .checkpoints import atomic_file
 
 
 def layers(model, actions):
@@ -65,4 +65,5 @@ def export_onnx(model, game, path):
         opset_imports=[helper.make_opsetid("", 13)],
     )
     onnx.checker.check_model(actor, full_check=True)
-    Path(path).write_bytes(actor.SerializeToString())
+    with atomic_file(path) as out:
+        out.write(actor.SerializeToString())
