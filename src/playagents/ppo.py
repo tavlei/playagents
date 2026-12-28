@@ -72,6 +72,7 @@ def train(
     algo="ppo",
     timings=None,
     callback=None,
+    snapshot=None,
 ):
     """A2C uses a single full-rollout gradient step. epochs and batch apply to PPO."""
     if algo not in ("ppo", "a2c"):
@@ -82,7 +83,8 @@ def train(
     torch.manual_seed(seed)
     model = (Policy if algo == "ppo" else SplitPolicy)(game.features, game.actions)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
-    obs = game.reset()
+    offset = snapshot.offset if snapshot else 0
+    obs = snapshot.restore(actor=model, opt=opt) if snapshot else game.reset()
     count = steps * game.size
     if algo == "a2c":
         epochs, batch = 1, count
@@ -144,8 +146,11 @@ def train(
                 nn.utils.clip_grad_norm_(model.parameters(), 0.5)
                 opt.step()
         phases["optimization"] += perf_counter() - collected
-        if callback and ((update + 1) * steps % 32 == 0 or update + 1 == updates):
-            callback((update + 1) * steps, model)
+        tick = offset + (update + 1) * steps
+        if snapshot and snapshot.due(tick):
+            snapshot.write(tick, actor=model, opt=opt)
+        if callback and (tick % 32 == 0 or update + 1 == updates):
+            callback(tick, model)
     if timings is not None:
         timings.update(phases)
     return model.eval()

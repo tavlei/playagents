@@ -1,5 +1,6 @@
 """Public training entry points. An update budget is measured in 32-tick blocks."""
 
+from . import checkpoints
 from .formation import Formation
 from .game import Catch
 from .pursuit import Pursuit
@@ -23,17 +24,72 @@ def make(game, num_envs=128, seed=0, backend="python"):
     return GAMES[name](num_envs, seed)
 
 
-def train(env, algo=None, updates=40, seed=0, timings=None, callback=None):
+def train(
+    env,
+    algo=None,
+    updates=40,
+    seed=0,
+    timings=None,
+    callback=None,
+    *,
+    checkpoint=None,
+    checkpoint_every=10,
+):
+    """Train a new policy. One update is a block of 32 environment ticks."""
+    return _train(
+        env, algo, updates, seed, timings, callback, checkpoint, checkpoint_every, None
+    )
+
+
+def resume(
+    path, updates, *, checkpoint=None, checkpoint_every=10, timings=None, callback=None
+):
+    """Continue a trusted training file by additional 32-tick blocks.
+
+    No files are changed unless checkpoint is supplied. Callback tick counts
+    include previously completed blocks.
+    """
+    initial = checkpoints.read_training(path)
+    info = initial["info"]
+    return _train(
+        checkpoints.restore_game(initial),
+        info["algo"],
+        updates,
+        info["seed"],
+        timings,
+        callback,
+        checkpoint,
+        checkpoint_every,
+        initial,
+    )
+
+
+def _train(
+    env, algo, updates, seed, timings, callback, checkpoint, checkpoint_every, initial
+):
     import torch
 
     from . import ppo, sac
 
+    if type(updates) is not int or updates < 1:
+        raise ValueError("updates must be a positive integer")
     torch.set_num_threads(1)
+    algo = algo or ("sac" if getattr(env, "continuous", False) else "ppo")
+    snapshot = None
+    if checkpoint is not None or initial is not None:
+        snapshot = checkpoints.Snapshot(
+            env, algo, seed, updates, checkpoint, checkpoint_every, initial
+        )
     if getattr(env, "continuous", False):
         if algo not in (None, "sac"):
             raise ValueError("continuous games require SAC")
         return sac.train(
-            env, steps=updates * 32, seed=seed, timings=timings, callback=callback
+            env,
+            steps=updates * 32,
+            seed=seed,
+            timings=timings,
+            callback=callback,
+            snapshot=snapshot,
         )
     if algo == "sac":
         raise ValueError("SAC requires continuous actions")
@@ -46,23 +102,27 @@ def train(env, algo=None, updates=40, seed=0, timings=None, callback=None):
         seed=seed,
         timings=timings,
         callback=callback,
+        snapshot=snapshot,
     )
 
 
 def save(model, path):
-    import torch
-
-    torch.save(model.state_dict(), path)
+    checkpoints.write_tensor_file(model.state_dict(), path)
 
 
 def load(path, game):
-    import torch
-
     from .ppo import Policy, SplitPolicy
     from .sac import Actor
 
-    state = torch.load(path, map_location="cpu", weights_only=True)
-    cls = GAMES[game.lower().removesuffix("-v1")]
+    state = checkpoints.read_file(path)
+    name = game.lower().removesuffix("-v1")
+    if name not in GAMES:
+        raise ValueError(f"unknown game {name}")
+    cls = GAMES[name]
+    if checkpoints.is_training(state):
+        if state["info"]["game"] != name:
+            raise ValueError("checkpoint does not match --game")
+        state = state["state"]["actor"]
     kind = (
         Actor if cls is Racing else SplitPolicy if "value.0.weight" in state else Policy
     )

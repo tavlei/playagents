@@ -52,6 +52,7 @@ def train(
     alpha=0.12,
     timings=None,
     callback=None,
+    snapshot=None,
 ):
     if (
         not getattr(game, "continuous", False)
@@ -65,20 +66,38 @@ def train(
         )
     torch.manual_seed(seed)
     n, f, a = game.size, game.features, game.actions
+    offset = snapshot.offset if snapshot else 0
+    if (offset + steps) * n < batch:
+        raise ValueError(
+            "SAC needs at least one replay batch (increase steps or lanes)"
+        )
     actor = Actor(f, a)
     critics = nn.ModuleList([network(f + a, 1) for _ in range(2)])
     target = deepcopy(critics).requires_grad_(False)
     pi_opt = torch.optim.Adam(actor.parameters(), lr=0.001)
     q_opt = torch.optim.Adam(critics.parameters(), lr=0.001)
     replay = torch.empty(capacity, 2 * f + a + 2)
-    obs = game.reset()
+    objects = {
+        "actor": actor,
+        "critics": critics,
+        "target": target,
+        "pi_opt": pi_opt,
+        "q_opt": q_opt,
+    }
+    if snapshot and snapshot.initial is not None:
+        restored = snapshot.initial["state"]["replay"]
+        count = min(offset * n, capacity)
+        if restored.shape != replay[:count].shape:
+            raise ValueError("Inconsistent replay buffer")
+        replay[:count].copy_(restored)
+    obs = snapshot.restore(**objects) if snapshot else game.reset()
     phases = {"policy": 0.0, "simulation": 0.0, "optimization": 0.0, "rollout": 0.0}
 
     def q(pair, x, u):
         data = torch.cat((x, u), dim=1)
         return torch.cat([net(data) for net in pair], dim=1)
 
-    for t in range(steps):
+    for t in range(offset, offset + steps):
         start = perf_counter()
         with torch.no_grad():
             action = (
@@ -133,7 +152,9 @@ def train(
         phases["simulation"] += end - begin
         phases["rollout"] += ready - end
         phases["optimization"] += perf_counter() - ready
-        if callback and ((t + 1) % 32 == 0 or t + 1 == steps):
+        if snapshot and snapshot.due(t + 1):
+            snapshot.write(t + 1, replay=replay, **objects)
+        if callback and ((t + 1) % 32 == 0 or t + 1 == steps + offset):
             callback(t + 1, actor)
     if timings is not None:
         timings.update(phases)

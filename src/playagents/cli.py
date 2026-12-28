@@ -10,6 +10,7 @@ import numpy as np
 from . import api
 from .api import GAMES
 from .api import load as load_model
+from .checkpoints import checkpoint_info
 from .game import Catch
 from .pursuit import Pursuit, evaluate
 
@@ -63,14 +64,32 @@ def positive(value):
     return int(value)
 
 
-def experiment(game, algo, envs, seed, updates, backend="python"):
+def experiment(
+    game,
+    algo,
+    envs,
+    seed,
+    updates,
+    backend="python",
+    *,
+    checkpoint=None,
+    checkpoint_every=10,
+):
     import torch
 
     phases = {}
     env = api.make(game, envs, seed, backend)
     steps = {"ppo": 32, "a2c": 4, "sac": 1}[algo]
     start = time.perf_counter()
-    model = api.train(env, algo, updates, seed, timings=phases)
+    model = api.train(
+        env,
+        algo,
+        updates,
+        seed,
+        timings=phases,
+        checkpoint=checkpoint,
+        checkpoint_every=checkpoint_every,
+    )
     elapsed = time.perf_counter() - start
     total = envs * updates * 32
     result = {
@@ -109,6 +128,13 @@ def compare(envs, updates, seeds):
     }
 
 
+def seed_value(raw):
+    value = int(raw)
+    if not 0 <= value <= 2**63 - 1:
+        raise argparse.ArgumentTypeError("seed must be an integer from 0 to 2^63 - 1")
+    return value
+
+
 def main():
     parser = argparse.ArgumentParser(prog="playagents")
     cmds = parser.add_subparsers(dest="command", required=True)
@@ -119,11 +145,29 @@ def main():
         "playground", help="Train both policies and write a standalone Pursuit demo"
     )
     playground.add_argument("--output", default="playground.html")
-    playground.add_argument("--seed", type=int, default=0)
+    playground.add_argument("--seed", type=seed_value, default=0)
     bench = cmds.add_parser("bench")
     bench.add_argument("--steps", type=positive, default=2000)
     fit = cmds.add_parser("train")
-    fit.add_argument("--save")
+    continuation = cmds.add_parser(
+        "resume", help="Continue a built-in game training checkpoint"
+    )
+    continuation.add_argument("source")
+    continuation.add_argument(
+        "--updates", required=True, type=positive, help="Additional 32-tick blocks"
+    )
+    for cmd in (fit, continuation):
+        cmd.add_argument("--save", help="Final actor weights for inference")
+        cmd.add_argument(
+            "--checkpoint",
+            help="Write resumable state here, including optimizer and environment",
+        )
+        cmd.add_argument(
+            "--checkpoint-every",
+            type=positive,
+            default=10,
+            help="Checkpoint interval in blocks, plus the final block",
+        )
     fit.add_argument("--algo", choices=("ppo", "a2c", "sac"))
     test = cmds.add_parser("eval")
     test.add_argument("checkpoint")
@@ -131,12 +175,12 @@ def main():
     export.add_argument("checkpoint")
     export.add_argument("output")
     sweep = cmds.add_parser("compare", help="Run matched PPO and A2C trials on Pursuit")
-    sweep.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    sweep.add_argument("--seeds", type=seed_value, nargs="+", default=[0, 1, 2])
     for cmd in (bench, fit, test, export):
         cmd.add_argument("--game", choices=GAMES, default="catch")
     for cmd in (bench, fit):
         cmd.add_argument("--backend", choices=("python", "rust"), default="python")
-        cmd.add_argument("--seed", type=int, default=0)
+        cmd.add_argument("--seed", type=seed_value, default=0)
     for cmd in (fit, sweep, playground):
         cmd.add_argument(
             "--updates",
@@ -147,46 +191,83 @@ def main():
     for cmd in (bench, fit, sweep):
         cmd.add_argument("--envs", type=positive, default=4096 if cmd is bench else 128)
     args = parser.parse_args()
+    try:
+        run(args, parser)
+    except (OSError, ValueError, RuntimeError, OverflowError) as exc:
+        parser.error(str(exc))
+    except KeyboardInterrupt:
+        parser.exit(
+            130, "Interrupted. Only previously committed files have been saved.\n"
+        )
+
+
+def run(args, parser):
     if args.command == "studio":
         from .studio import serve
 
-        try:
-            serve(args.runs, args.port)
-        except (OSError, OverflowError) as error:
-            parser.error(str(error))
+        serve(args.runs, args.port)
         return
     if args.command == "playground":
         from .playground import build
 
-        try:
-            build(args.output, args.seed, args.updates)
-        except (OSError, ValueError) as error:
-            parser.error(str(error))
+        build(args.output, args.seed, args.updates)
         data = {"file": str(Path(args.output).resolve())}
     elif args.command == "bench":
-        try:
-            data = benchmark(
-                args.envs,
-                args.steps,
-                args.seed,
-                lambda n, seed: api.make(args.game, n, seed, args.backend),
-            )
-        except (ValueError, RuntimeError) as error:
-            parser.error(str(error))
+        data = benchmark(
+            args.envs,
+            args.steps,
+            args.seed,
+            lambda n, seed: api.make(args.game, n, seed, args.backend),
+        )
     elif args.command == "compare":
         data = compare(args.envs, args.updates, args.seeds)
-    elif args.command == "train":
-        args.algo = args.algo or ("sac" if args.game == "racing" else "ppo")
-        try:
+    elif args.command in ("train", "resume"):
+        outputs = [
+            Path(path).resolve()
+            for path in (args.checkpoint, getattr(args, "source", None))
+            if path
+        ]
+        if args.save and Path(args.save).resolve() in outputs:
+            parser.error("choose distinct actor and training checkpoint paths")
+        for path in (args.checkpoint, args.save):
+            if path and (Path(path).is_dir() or not Path(path).parent.is_dir()):
+                parser.error(f"invalid output path {path}")
+        options = {
+            "checkpoint": args.checkpoint,
+            "checkpoint_every": args.checkpoint_every,
+        }
+        if args.command == "train":
+            args.algo = args.algo or ("sac" if args.game == "racing" else "ppo")
             model, data = experiment(
-                args.game, args.algo, args.envs, args.seed, args.updates, args.backend
+                args.game,
+                args.algo,
+                args.envs,
+                args.seed,
+                args.updates,
+                args.backend,
+                **options,
             )
-        except (ValueError, RuntimeError) as error:
-            parser.error(str(error))
+        else:
+            if not (args.save or args.checkpoint):
+                parser.error(
+                    "resume needs --save or --checkpoint to keep the new policy"
+                )
+            try:
+                info = checkpoint_info(args.source)
+                model = api.resume(args.source, args.updates, **options)
+            except (TypeError, KeyError, IndexError, AttributeError) as exc:
+                parser.error(f"invalid training checkpoint ({exc})")
+            data = {
+                "game": info["game"],
+                "algo": info["algo"],
+                "envs": info["envs"],
+                "seed": info["seed"],
+                "completed_updates": info["updates"] + args.updates,
+                "transitions": args.updates * info["envs"] * 32,
+                **api.evaluate(model, info["game"]),
+            }
         if args.save:
-            import torch
-
-            torch.save(model.state_dict(), args.save)
+            api.save(model, args.save)
     else:
         import torch
 
@@ -200,6 +281,7 @@ def main():
             OSError,
             TypeError,
             IndexError,
+            AttributeError,
         ) as error:
             parser.error(str(error))
         if args.command == "export":
