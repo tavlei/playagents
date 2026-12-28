@@ -60,15 +60,15 @@ For a custom game, follow [Connect your own game](CUSTOM.md) to validate a batch
 
 ## Coming from Unity ML-Agents
 
-1. Keep the original project and training configuration. PlayAgents currently supports the two documented prebuilt scenes. It does not read trainer YAML or replace the Unity package.
-2. Follow [Basic and 3DBall](unity/Basic.md) from a trusted network. These examples use a separately downloaded, hash-checked Python client. No Unity binaries ship in the wheel.
-3. For Basic check behavior name, 20 vector features and a single 3-way action. For 3DBall check eight features, two continuous controls and the stable platform IDs. Validate individual resets before increasing the budget. Active action masks, image observations and arbitrary multi-branch scenes are unsupported.
-4. Compare the random baseline with fresh evaluation episodes. Check every exported actor against the training model. External ONNX Runtime drives the prebuilt player over the Python connection. The exported graphs do not include Behavior Parameters metadata.
+1. Keep the original game project, trainer YAML and dependencies. PlayAgents adds an external training path to an existing player. It does not import YAML or configure Unity.
+2. Follow the [direct player guide](UNITY.md) for compatible vector-based games. Run `--check-only` before training. Only share one policy across behaviors with identical task semantics.
+3. Check behavior names, sensor order, action masks and individual resets. Compare results against random controls on a fresh evaluation seed. Export with `--onnx` for a Python-side ONNX Runtime comparison against the policy.
+4. See [Basic and 3DBall](unity/Basic.md) to reproduce the older experiments with a separately supplied ML-Agents Python client. The direct bridge has no dependency on that client.
 5. For custom C# game rules see [Catch](unity/README.md). The standalone .NET host is tested. Editor-side Sentis compilation and playback remain experimental and unverified.
 
 ## Testing and contribution
 
-Use Python 3.11–3.13 and uv. Run `uv sync --locked --extra export --extra gym`, then use `uv run --locked --extra export --extra gym` with `ruff check`, `ruff format --check` and `pytest -q`. Rust parity uses rustc, browser action checks use Node, and the C# tests require .NET 10. Missing optional toolchains can skip those checks. The Unity integration runs are separate. For new algorithms include a seed list, held-out metrics, transitions and timings. Avoid checking in model weights, local runs, environment binaries or access credentials.
+Use Python 3.11–3.13 and uv. Run `uv sync --locked --all-extras`, then use `uv run --locked --all-extras` with `ruff check`, `ruff format --check` and `pytest -q`. Rust parity uses rustc, browser action checks use Node, and the C# tests require .NET 10. Missing optional toolchains can skip those checks. The Unity integration runs are separate. For new algorithms include a seed list, held-out metrics, transitions and timings. Avoid checking in model weights, local runs, environment binaries or access credentials.
 
 
 With Chrome installed, run `uv run --locked --extra export --with playwright==1.66.1 python tools/verify_studio.py` to exercise the real UI against a temporary server. Add `--output dist/verification` to retain screenshots and downloaded files.

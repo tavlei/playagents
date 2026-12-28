@@ -1,0 +1,484 @@
+{
+  "system": "Darwin",
+  "machine": "arm64",
+  "python": "3.12.11",
+  "versions": {
+    "numpy": "2.5.5",
+    "torch": "2.16.0",
+    "grpcio": "1.86.1",
+    "protobuf": "7.37.1",
+    "onnx": "1.24.0",
+    "onnxruntime": "1.32.0"
+  },
+  "checks": {
+    "Basic": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "Basic?team=0"
+        ],
+        "sensors": [
+          20
+        ],
+        "features": 20,
+        "continuous": false,
+        "actions": 3,
+        "branches": [
+          3
+        ],
+        "lanes": 1
+      },
+      "check": {
+        "lanes": 1,
+        "transitions": 256,
+        "episodes": 8,
+        "truncations": 0,
+        "continuous": false
+      },
+      "exchanges": 268
+    },
+    "3DBall": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "3DBall?team=0"
+        ],
+        "sensors": [
+          8
+        ],
+        "features": 8,
+        "continuous": true,
+        "actions": 2,
+        "branches": [],
+        "lanes": 12
+      },
+      "check": {
+        "lanes": 12,
+        "transitions": 3072,
+        "episodes": 144,
+        "truncations": 0,
+        "continuous": true
+      },
+      "exchanges": 371
+    },
+    "3DBallHard": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "3DBallHard?team=0"
+        ],
+        "sensors": [
+          27,
+          18
+        ],
+        "features": 45,
+        "continuous": true,
+        "actions": 2,
+        "branches": [],
+        "lanes": 12
+      },
+      "check": {
+        "lanes": 12,
+        "transitions": 3072,
+        "episodes": 144,
+        "truncations": 0,
+        "continuous": true
+      },
+      "exchanges": 371
+    },
+    "PushBlock": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "PushBlock?team=0"
+        ],
+        "sensors": [
+          105,
+          105
+        ],
+        "features": 210,
+        "continuous": false,
+        "actions": 7,
+        "branches": [
+          7
+        ],
+        "lanes": 32
+      },
+      "check": {
+        "lanes": 32,
+        "transitions": 8192,
+        "episodes": 1,
+        "truncations": 0,
+        "continuous": false
+      },
+      "exchanges": 260
+    },
+    "Pyramids": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "Pyramids?team=0"
+        ],
+        "sensors": [
+          56,
+          56,
+          56,
+          4
+        ],
+        "features": 172,
+        "continuous": false,
+        "actions": 5,
+        "branches": [
+          5
+        ],
+        "lanes": 16
+      },
+      "check": {
+        "lanes": 16,
+        "transitions": 4096,
+        "episodes": 0,
+        "truncations": 0,
+        "continuous": false
+      },
+      "exchanges": 260
+    },
+    "Hallway": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "Hallway?team=0"
+        ],
+        "sensors": [
+          105,
+          3
+        ],
+        "features": 108,
+        "continuous": false,
+        "actions": 5,
+        "branches": [
+          5
+        ],
+        "lanes": 16
+      },
+      "check": {
+        "lanes": 16,
+        "transitions": 4096,
+        "episodes": 0,
+        "truncations": 0,
+        "continuous": false
+      },
+      "exchanges": 260
+    },
+    "WallJump": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "BigWallJump?team=0",
+          "SmallWallJump?team=0"
+        ],
+        "sensors": [
+          210,
+          210,
+          24
+        ],
+        "features": 444,
+        "continuous": false,
+        "actions": 54,
+        "branches": [
+          3,
+          3,
+          3,
+          2
+        ],
+        "lanes": 24
+      },
+      "check": {
+        "lanes": 24,
+        "transitions": 6144,
+        "episodes": 108,
+        "truncations": 0,
+        "continuous": false
+      },
+      "exchanges": 346
+    },
+    "Crawler": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "Crawler?team=0"
+        ],
+        "sensors": [
+          126,
+          32
+        ],
+        "features": 158,
+        "continuous": true,
+        "actions": 20,
+        "branches": [],
+        "lanes": 10
+      },
+      "check": {
+        "lanes": 10,
+        "transitions": 2560,
+        "episodes": 212,
+        "truncations": 0,
+        "continuous": true
+      },
+      "exchanges": 421
+    },
+    "Walker": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "Walker?team=0"
+        ],
+        "sensors": [
+          243
+        ],
+        "features": 243,
+        "continuous": true,
+        "actions": 39,
+        "branches": [],
+        "lanes": 10
+      },
+      "check": {
+        "lanes": 10,
+        "transitions": 2560,
+        "episodes": 211,
+        "truncations": 0,
+        "continuous": true
+      },
+      "exchanges": 406
+    },
+    "Worm": {
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "Worm?team=0"
+        ],
+        "sensors": [
+          64
+        ],
+        "features": 64,
+        "continuous": true,
+        "actions": 9,
+        "branches": [],
+        "lanes": 10
+      },
+      "check": {
+        "lanes": 10,
+        "transitions": 2560,
+        "episodes": 0,
+        "truncations": 0,
+        "continuous": true
+      },
+      "exchanges": 260
+    }
+  },
+  "training": {
+    "Basic": {
+      "command": "unity",
+      "scene": "Basic",
+      "shared": false,
+      "time_scale": 50.0,
+      "timeout": 30,
+      "seed": 0,
+      "candidates": 3,
+      "validation_seed": 10000,
+      "eval_seed": 1700,
+      "algo": "ppo",
+      "updates": 20,
+      "steps": 256,
+      "check_only": false,
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "Basic?team=0"
+        ],
+        "sensors": [
+          20
+        ],
+        "features": 20,
+        "continuous": false,
+        "actions": 3,
+        "branches": [
+          3
+        ],
+        "lanes": 1
+      },
+      "selected_seed": 1,
+      "training_steps": 1920,
+      "trials": [
+        {
+          "seed": 0,
+          "loop_seconds": {
+            "simulation": 1.267439729301259,
+            "policy": 0.11916926526464522,
+            "rollout": 0.020027716178447008,
+            "optimization": 0.08268362376838923
+          },
+          "validation": {
+            "transitions": 256,
+            "return_per_lane": 5.940000342205167,
+            "episodes": 85,
+            "mean_completed_return": 0.07000000402331352,
+            "truncations": 0,
+            "terminals": 85
+          }
+        },
+        {
+          "seed": 1,
+          "loop_seconds": {
+            "simulation": 0.7385759127791971,
+            "policy": 0.08607525425031781,
+            "rollout": 0.016574502224102616,
+            "optimization": 0.0431010820902884
+          },
+          "validation": {
+            "transitions": 256,
+            "return_per_lane": 33.440000392496586,
+            "episodes": 36,
+            "mean_completed_return": 0.9300000108778477,
+            "truncations": 0,
+            "terminals": 36
+          }
+        },
+        {
+          "seed": 2,
+          "loop_seconds": {
+            "simulation": 1.3837542950641364,
+            "policy": 0.14079849841073155,
+            "rollout": 0.02515203901566565,
+            "optimization": 0.05013958550989628
+          },
+          "validation": {
+            "transitions": 256,
+            "return_per_lane": 5.940000342205167,
+            "episodes": 85,
+            "mean_completed_return": 0.07000000402331352,
+            "truncations": 0,
+            "terminals": 85
+          }
+        }
+      ],
+      "loop_seconds": {
+        "simulation": 3.3897699371445924,
+        "policy": 0.3460430179256946,
+        "rollout": 0.061754257418215275,
+        "optimization": 0.1759242913685739
+      },
+      "random": {
+        "transitions": 256,
+        "return_per_lane": 0.14000009931623936,
+        "episodes": 9,
+        "mean_completed_return": 0.03333334397110674,
+        "truncations": 0,
+        "terminals": 9
+      },
+      "actor": {
+        "transitions": 256,
+        "return_per_lane": 33.440000392496586,
+        "episodes": 36,
+        "mean_completed_return": 0.9300000108778477,
+        "truncations": 0,
+        "terminals": 36
+      },
+      "onnx_checked": 256,
+      "onnx_max_action_error": 0.0,
+      "reloaded_actor": {
+        "transitions": 256,
+        "return_per_lane": 33.440000392496586,
+        "episodes": 36,
+        "mean_completed_return": 0.9300000108778477,
+        "truncations": 0,
+        "terminals": 36
+      }
+    },
+    "3DBall": {
+      "command": "unity",
+      "scene": "3DBall",
+      "shared": false,
+      "time_scale": 50.0,
+      "timeout": 30,
+      "seed": 0,
+      "candidates": 1,
+      "validation_seed": 10000,
+      "eval_seed": 1700,
+      "algo": "sac",
+      "updates": 128,
+      "steps": 256,
+      "check_only": false,
+      "game": {
+        "protocol": "1.5.0",
+        "unity_package": "2.3.0-exp.4",
+        "behaviors": [
+          "3DBall?team=0"
+        ],
+        "sensors": [
+          8
+        ],
+        "features": 8,
+        "continuous": true,
+        "actions": 2,
+        "branches": [],
+        "lanes": 12
+      },
+      "selected_seed": 0,
+      "training_steps": 49152,
+      "trials": [
+        {
+          "seed": 0,
+          "loop_seconds": {
+            "policy": 0.4665624762419611,
+            "simulation": 9.758436609525234,
+            "optimization": 9.596970355371013,
+            "rollout": 0.30695758666843176
+          }
+        }
+      ],
+      "loop_seconds": {
+        "policy": 0.4665624762419611,
+        "simulation": 9.758436609525234,
+        "optimization": 9.596970355371013,
+        "rollout": 0.30695758666843176
+      },
+      "random": {
+        "transitions": 3072,
+        "return_per_lane": 12.033333696424961,
+        "episodes": 148,
+        "mean_completed_return": 0.9020270553694384,
+        "truncations": 0,
+        "terminals": 148
+      },
+      "actor": {
+        "transitions": 3072,
+        "return_per_lane": 25.600000381469727,
+        "episodes": 0,
+        "mean_completed_return": null,
+        "truncations": 0,
+        "terminals": 0
+      },
+      "onnx_checked": 3072,
+      "onnx_max_action_error": 2.866145223379135e-07,
+      "reloaded_actor": {
+        "transitions": 3072,
+        "return_per_lane": 25.600000381469727,
+        "episodes": 0,
+        "mean_completed_return": null,
+        "truncations": 0,
+        "terminals": 0
+      }
+    }
+  }
+}

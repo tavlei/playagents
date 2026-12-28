@@ -1,0 +1,86 @@
+[
+  {
+    "transport": "mlagents-envs 1.1.0",
+    "python": "3.12.11",
+    "seed": 0,
+    "versions": {
+      "grpcio": "1.86.1",
+      "protobuf": "3.20.3",
+      "numpy": "2.5.5"
+    },
+    "scenes": {
+      "Basic": {
+        "lanes": 1,
+        "ticks": 512,
+        "seconds": [
+          0.5007560420781374,
+          0.44836770882830024,
+          0.4452841249294579
+        ],
+        "median_ticks_per_second": 1141.9198794176932,
+        "transitions_sha256": [
+          "7a6597a162f05977f3ae70d4790d0f24844ecad7b7df97f4b9eec9c71173850c",
+          "7a6597a162f05977f3ae70d4790d0f24844ecad7b7df97f4b9eec9c71173850c",
+          "7a6597a162f05977f3ae70d4790d0f24844ecad7b7df97f4b9eec9c71173850c"
+        ]
+      },
+      "3DBall": {
+        "lanes": 12,
+        "ticks": 512,
+        "seconds": [
+          1.8725622091442347,
+          2.5364617500454187,
+          1.779390332987532
+        ],
+        "median_ticks_per_second": 273.42215788600436,
+        "transitions_sha256": [
+          "3038c514a7308f907efb08e5a197a21969da6a61bfa1bacc9c9381c4a05d3949",
+          "c018c2ed0447aa87b7f958e990b2fb1b92749873d38fcbee79e6e87309e02e77",
+          "217cbab3a1ce9c2be165d6d3d6e40de42de7d476218a289c0b05dda92c68c7f5"
+        ]
+      }
+    }
+  },
+  {
+    "transport": "playagents",
+    "python": "3.12.11",
+    "seed": 0,
+    "versions": {
+      "grpcio": "1.86.1",
+      "protobuf": "7.37.1",
+      "numpy": "2.5.5"
+    },
+    "scenes": {
+      "Basic": {
+        "lanes": 1,
+        "ticks": 512,
+        "seconds": [
+          0.21725545800291002,
+          0.24502812512218952,
+          0.23644129117019475
+        ],
+        "median_ticks_per_second": 2165.4424126429467,
+        "transitions_sha256": [
+          "7a6597a162f05977f3ae70d4790d0f24844ecad7b7df97f4b9eec9c71173850c",
+          "7a6597a162f05977f3ae70d4790d0f24844ecad7b7df97f4b9eec9c71173850c",
+          "7a6597a162f05977f3ae70d4790d0f24844ecad7b7df97f4b9eec9c71173850c"
+        ]
+      },
+      "3DBall": {
+        "lanes": 12,
+        "ticks": 512,
+        "seconds": [
+          0.9802422088105232,
+          1.0237010419368744,
+          1.0239695408381522
+        ],
+        "median_ticks_per_second": 500.14601824696786,
+        "transitions_sha256": [
+          "3038c514a7308f907efb08e5a197a21969da6a61bfa1bacc9c9381c4a05d3949",
+          "c018c2ed0447aa87b7f958e990b2fb1b92749873d38fcbee79e6e87309e02e77",
+          "217cbab3a1ce9c2be165d6d3d6e40de42de7d476218a289c0b05dda92c68c7f5"
+        ]
+      }
+    }
+  }
+]

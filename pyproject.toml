@@ -11,8 +11,10 @@ playagents = "playagents.cli:main"
 
 [project.optional-dependencies]
 gym = ["gymnasium>=1.0,<2"]
+unity = ["grpcio>=1.70,<2", "protobuf>=5.29,<8"]
 export = [
     "onnx>=1.17",
+    "onnxruntime>=1.20",
 ]
 
 [build-system]
