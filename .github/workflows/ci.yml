@@ -38,4 +38,4 @@ jobs:
           uv venv "$RUNNER_TEMP/rc"
           uv pip install --python "$RUNNER_TEMP/rc/bin/python" --no-deps dist/*.whl numpy
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/rc/bin/python" -c "from importlib.resources import files; assert all((files('playagents') / name).is_file() for name in ('studio.html','studio.js','studio.css','viewer.js','sample.json','playground.html','racing.rs','unity_schema.pb','NOTICE.txt'))"
+          "$RUNNER_TEMP/rc/bin/python" -c "from importlib.resources import files; assert all((files('playagents') / name).is_file() for name in ('studio.html','studio.js','studio.css','viewer.js','drive.js','duel.js','sample.json','playground.html','racing.rs','unity_schema.pb','NOTICE.txt'))"

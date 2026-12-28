@@ -1,6 +1,7 @@
 """Browser smoke test using a temporary loopback server and a fresh Chrome profile."""
 
 import argparse
+import json
 import tempfile
 import threading
 from pathlib import Path
@@ -49,6 +50,10 @@ def exercise(page, url, folder):
         print(name, page.locator("#value").inner_text(), flush=True)
 
     snap("sample")
+    page.click("#challenge")
+    page.wait_for_selector('#duel[data-state="ready"]')
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#duel", state="hidden")
     start("racing", "sac", 120)
     page.click("#hold")
     state("paused")
@@ -70,6 +75,7 @@ def exercise(page, url, folder):
         start(game, algo, 40)
         state("complete")
         snap(game)
+        assert page.locator("#challenge").is_hidden()
     start("racing", "sac", 200)
     page.click("#cancel")
     state("cancelled")
@@ -83,6 +89,56 @@ def exercise(page, url, folder):
     page.goto(file.resolve().as_uri())
     snap("offline")
     assert page.locator("#settings").is_hidden()
+    # A downloaded file must remain playable with the network entirely off.
+    page.click("#challenge")
+    for width, height in (
+        (320, 568),
+        (390, 844),
+        (568, 320),
+        (844, 390),
+        (768, 1024),
+        (1440, 900),
+        (1024, 768),
+    ):
+        page.set_viewport_size({"width": width, "height": height})
+        assert page.locator("#duel").evaluate(
+            "(d)=> d.scrollWidth===d.clientWidth && d.scrollHeight<=d.clientHeight+1"
+        ), (width, height)
+    page.click("#ignite")
+    page.wait_for_selector('#duel[data-state="running"]')
+    page.keyboard.down("ArrowLeft")
+    page.wait_for_selector('[data-drive="out"].on')
+    page.wait_for_function(
+        "value=>document.querySelector('#raceClock').textContent!==value",
+        arg=page.locator("#raceClock").inner_text(),
+    )
+    page.keyboard.up("ArrowLeft")
+    page.keyboard.press("p")
+    page.wait_for_selector('#duel[data-state="paused"]')
+    page.click("#ignite")
+    page.wait_for_selector('#duel[data-state="running"]')
+    page.tap('[data-drive="in"]')
+    page.wait_for_function(
+        "parseFloat(document.querySelector('#raceClock').textContent)<14"
+    )
+    page.tap('[data-drive="brake"]')
+    page.screenshot(path=folder / "drive.png")
+    page.wait_for_selector('#duel[data-state="finished"]')
+    with page.expect_download() as download:
+        page.click("#recording")
+    file = folder / "drive.json"
+    download.value.save_as(file)
+    race = json.loads(file.read_text(encoding="utf8"))
+    controls = race["actions"]
+    assert race["format"] == "playagents.racing.v1" and len(controls) == 128
+    assert any(a[0] > 0 for a in controls) and any(a[0] < 0 for a in controls)
+    assert any(a[1] < 0 for a in controls)
+    page.click("#nextTrack")
+    page.wait_for_selector('#duel[data-state="ready"]')
+    assert "Marina" in page.locator("#duelTrack").inner_text()
+    page.click("#leave")
+    assert not errors, errors
+    print("Offline race and drive export passed", flush=True)
 
 
 def main():
@@ -100,7 +156,9 @@ def main():
             thread.start()
             try:
                 browser = engine.chromium.launch(channel="chrome", headless=True)
-                page = browser.new_page(viewport={"width": 1390, "height": 965})
+                page = browser.new_page(
+                    viewport={"width": 1390, "height": 965}, has_touch=True
+                )
                 exercise(page, f"http://127.0.0.1:{http.server_port}/", output)
                 browser.close()
             finally:

@@ -21,7 +21,21 @@ uv run --extra export playagents export driver.pt driver.onnx --game racing
 uv run playagents bench --game racing --backend python --envs 1024
 ```
 
-The ONNX graph takes one float32 observation [1, 7] and emits deterministic actions [1, 2] after tanh. Checkpoints are actor weights for evaluation. They exclude optimizer and replay state. Use only trusted checkpoints.
+The ONNX graph takes one float32 observation [1, 7] and emits deterministic actions [1, 2] after tanh. Use `--save` to write inference weights and `--checkpoint` for resumable training, including the optimizers and replay state. Use only trusted checkpoints.
+
+## Race the agent
+
+![A driver in blue chasing the recorded policy in green](examples/race.png)
+
+Launch `uv run --locked playagents studio` and select a Racing evaluation. Choose **Race the agent** in the replay legend. The blue car is yours. The green car follows the selected policy's recorded path from the same starting point. Pick Ember, Marina or Ridge before starting, or advance to the next track after finishing.
+
+- Hold **Left** or **A** to steer away from the center, **Right** or **D** to steer toward it. Release to let steering drift decay.
+- Throttle is automatic. Hold **Down** or **S** to brake. On a touchscreen, hold **Out**, **In** or **Brake**. You can brake and steer together.
+- Press **P** or use the pause button to stop the clock. Switching away pauses the race. Press **Esc** to close it.
+
+The winner travels farther in 128 ticks. The browser advances eight ticks per second. This gives a 16-second run. The result depends on distance, while the SAC reward also accounts for lateral error and steering. Both cars use the same track and initial radius. A frozen recording keeps the rival stable if training continues.
+
+After the finish, **Save driving data** downloads a local JSON file with the track, starting radius and all 128 steering and throttle pairs. The recorded drive stays in the browser until downloaded. Use **Run files → Replay** in a completed Studio run to get an HTML file with the race included. It works offline.
 
 ## Native benchmark
 
